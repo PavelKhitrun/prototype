@@ -1,0 +1,2337 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Каталог оборудования</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #f0f2f5;
+        }
+
+        /* ===== Шапка ===== */
+        .header {
+            background: #4a90d9;
+            color: white;
+            padding: 16px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .header h2 { margin: 0; }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .account-btn {
+            background: rgba(255, 255, 255, 0.2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            padding: 8px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.15s;
+            font-size: 13px;
+            text-decoration: none;
+        }
+        .account-btn:hover { background: rgba(255, 255, 255, 0.35); }
+
+        .cart-btn {
+            background: #2e7d32;
+            color: white;
+            border: none;
+            padding: 8px 16px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+        }
+        .cart-btn:hover { background: #256628; }
+        .logout-btn {
+            background: transparent;
+            color: white;
+            border: 1px solid white;
+            padding: 8px 14px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+        }
+        .logout-btn:hover { background: rgba(255,255,255,0.2); }
+
+        /* ===== Основной layout ===== */
+        .container {
+            display: flex;
+            min-height: calc(100vh - 60px);
+        }
+
+        /* ===== Левая панель — дерево ===== */
+        .sidebar {
+            width: 300px;
+            min-width: 300px;
+            background: white;
+            border-right: 1px solid #ddd;
+            padding: 16px;
+            overflow-y: auto;
+        }
+        .sidebar h3 { margin-top: 0; }
+
+        .tree-item {
+            padding: 6px 8px;
+            cursor: pointer;
+            border-radius: 4px;
+            white-space: nowrap;
+        }
+        .tree-item:hover { background: #f0f2f5; }
+        .tree-item.active { background: #e8f0fe; font-weight: bold; }
+
+        .arrow {
+            display: inline-block;
+            width: 16px;
+            font-size: 12px;
+            transition: transform 0.2s;
+        }
+        .arrow.rotated { transform: rotate(90deg); }
+
+        .tree-children {
+            margin-left: 20px;
+            display: none;
+        }
+        .tree-children.open { display: block; }
+
+        /* ===== Правая панель ===== */
+        .content {
+            flex: 1;
+            padding: 24px;
+            overflow-y: auto;
+        }
+        .breadcrumbs {
+            color: #666;
+            margin-bottom: 12px;
+            font-size: 14px;
+        }
+        .breadcrumbs a { color: #4a90d9; text-decoration: none; }
+        .breadcrumbs a:hover { text-decoration: underline; }
+        .content > h2 { margin-top: 0; }
+
+        .placeholder {
+            color: #999;
+            text-align: center;
+            margin-top: 40px;
+            font-size: 15px;
+        }
+
+        /* ===== Карточка оборудования (Фото + Описание) ===== */
+        .equipment-hero {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            border: 1px solid #e2e8f0;
+            margin-bottom: 24px;
+            display: flex;
+            gap: 24px;
+            align-items: flex-start;
+        }
+        .equipment-hero-img-wrap {
+            width: 220px;
+            min-width: 220px;
+            height: 180px;
+            background: #f8fafc;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .equipment-hero-img-wrap img {
+            max-width: 100%;
+            max-height: 100%;
+            object-fit: contain;
+            display: block;
+        }
+        .equipment-no-img {
+            color: #94a3b8;
+            font-size: 13px;
+            text-align: center;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 6px;
+        }
+        .equipment-no-img span { font-size: 32px; }
+        .equipment-hero-info {
+            flex: 1;
+        }
+        .equipment-hero-info h3 {
+            margin: 0 0 10px;
+            font-size: 20px;
+            color: #1e293b;
+        }
+        .equipment-hero-desc {
+            color: #475569;
+            font-size: 14px;
+            line-height: 1.6;
+            margin: 0;
+            white-space: pre-line;
+        }
+        .nodes-section-title {
+            font-size: 16px;
+            font-weight: bold;
+            color: #1e293b;
+            margin: 0 0 14px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        /* ===== Карточки деталировок ===== */
+        .cards-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(250px, 1fr));
+            gap: 16px;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.06);
+            border: 1px solid #e2e8f0;
+            cursor: pointer;
+            transition: transform 0.15s, box-shadow 0.15s;
+        }
+        .card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.12);
+            border-color: #93c5fd;
+        }
+        .card h4 { margin: 0 0 8px; color: #1e293b; }
+        .card p { color: #4a90d9; margin: 0; font-size: 14px; font-weight: bold; }
+
+        /* ===== Картинка деталировки ===== */
+        .node-image {
+            background: white;
+            border-radius: 8px;
+            padding: 16px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .node-image img {
+            max-width: 100%;
+            max-height: 500px;
+            border-radius: 4px;
+        }
+
+        /* ===== Таблица запчастей ===== */
+        .back-btn {
+            padding: 8px 16px;
+            background: #4a90d9;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            margin-bottom: 16px;
+            font-size: 14px;
+        }
+        .back-btn:hover { background: #357abd; }
+
+        .node-section {
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+        .node-header {
+            background: #4a90d9;
+            color: white;
+            padding: 12px 20px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .parts-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+        .parts-table th {
+            text-align: left;
+            padding: 10px 16px;
+            background: #f7f8fa;
+            border-bottom: 2px solid #e0e0e0;
+            color: #666;
+            font-size: 13px;
+        }
+        .parts-table td {
+            padding: 10px 16px;
+            border-bottom: 1px solid #eee;
+        }
+        .parts-table tr:hover { background: #f9fbff; }
+        .scheme-number {
+            font-weight: bold;
+            color: #1976d2;
+            width: 80px;
+            text-align: center;
+        }
+        .price { font-weight: bold; color: #2e7d32; white-space: nowrap; }
+        .stock-badge-on-request {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            margin-left: 8px;
+            padding: 2px 8px;
+            font-size: 11px;
+            font-weight: 600;
+            border-radius: 10px;
+            background: #fef3c7;
+            color: #b45309;
+            border: 1px solid #fde68a;
+            white-space: nowrap;
+            vertical-align: middle;
+        }
+        .article { color: #888; font-family: monospace; font-size: 13px; }
+
+        .add-to-cart-btn {
+            background: #4a90d9;
+            color: white;
+            border: none;
+            padding: 6px 12px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+        }
+        .add-to-cart-btn:hover { background: #357abd; }
+        .add-to-cart-btn:active { transform: scale(0.96); }
+
+        /* ===== Модальные окна ===== */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal-content {
+            background: white;
+            border-radius: 8px;
+            width: 90%;
+            max-width: 850px;
+            max-height: 85vh;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.2);
+            overflow: hidden;
+        }
+        .modal-header {
+            padding: 16px 24px;
+            background: #4a90d9;
+            color: white;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .modal-header h3 { margin: 0; }
+        .modal-close {
+            background: transparent;
+            border: none;
+            color: white;
+            font-size: 20px;
+            cursor: pointer;
+        }
+        .modal-body {
+            padding: 20px 24px;
+            overflow-y: auto;
+            flex: 1;
+        }
+        .modal-footer {
+            padding: 16px 24px;
+            background: #f7f8fa;
+            border-top: 1px solid #ddd;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .total-amount {
+            font-size: 18px;
+            font-weight: bold;
+            color: #333;
+        }
+        .total-amount span { color: #2e7d32; }
+        .checkout-btn {
+            background: #2e7d32;
+            color: white;
+            border: none;
+            padding: 10px 20px;
+            border-radius: 4px;
+            font-size: 15px;
+            font-weight: bold;
+            cursor: pointer;
+        }
+        .checkout-btn:hover { background: #256628; }
+
+        .qty-control {
+            display: inline-flex;
+            align-items: center;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            overflow: hidden;
+            background: #fff;
+        }
+        .qty-btn {
+            background: #f0f2f5;
+            border: none;
+            padding: 4px 10px;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            color: #333;
+            transition: background 0.15s;
+        }
+        .qty-btn:hover { background: #e0e0e0; }
+        .qty-val {
+            padding: 4px 10px;
+            font-weight: bold;
+            min-width: 28px;
+            text-align: center;
+            font-size: 13px;
+        }
+
+        .delete-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            transition: background 0.15s;
+        }
+        .delete-btn:hover { background: #ffebee; }
+
+        /* ===== Форма оформления заказа ===== */
+        .repair-type-selector {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 20px;
+        }
+        .type-card {
+            flex: 1;
+            border: 2px solid #ddd;
+            border-radius: 8px;
+            padding: 16px;
+            cursor: pointer;
+            text-align: center;
+            transition: all 0.2s;
+            background: #fafafa;
+        }
+        .type-card:hover {
+            border-color: #4a90d9;
+            background: #f0f7ff;
+        }
+        .type-card.active {
+            border-color: #4a90d9;
+            background: #e8f0fe;
+            font-weight: bold;
+        }
+        .type-card input[type="radio"] { display: none; }
+
+        .warranty-form {
+            display: none;
+            border-top: 1px solid #eee;
+            padding-top: 16px;
+            margin-top: 16px;
+        }
+        .form-group {
+            margin-bottom: 14px;
+        }
+        .form-group label {
+            display: block;
+            font-size: 13px;
+            font-weight: bold;
+            color: #444;
+            margin-bottom: 4px;
+        }
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+        .form-row {
+            display: flex;
+            gap: 12px;
+        }
+        .form-row .form-group { flex: 1; }
+
+        /* ===== Стили карточек заказов и актов ===== */
+        .account-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 16px;
+            border-bottom: 2px solid #e0e0e0;
+            padding-bottom: 8px;
+        }
+        .account-tab {
+            padding: 8px 18px;
+            background: #f0f2f5;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            font-size: 14px;
+            color: #555;
+            border-radius: 6px;
+            transition: all 0.15s;
+        }
+        .account-tab:hover { background: #e4e7eb; color: #111; }
+        .account-tab.active { background: #4a90d9; color: white; }
+
+        .order-card {
+            background: #fff;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 14px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+        }
+
+        .status-badge {
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: bold;
+            color: white;
+            display: inline-block;
+        }
+
+        .track-box {
+            background: #f0fdf4;
+            border: 1px solid #bbf7d0;
+            border-radius: 4px;
+            padding: 10px 14px;
+            margin-top: 10px;
+            font-size: 13px;
+            display: flex;
+            gap: 16px;
+            flex-wrap: wrap;
+        }
+        .track-box .track-item-title { font-size: 11px; color: #64748b; text-transform: uppercase; }
+        .track-box .track-item-val { font-weight: bold; color: #166534; }
+
+        .btn-act {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            background: #fee2e2;
+            color: #b91c1c;
+            border: 1px solid #fca5a5;
+            padding: 6px 12px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: bold;
+            text-decoration: none;
+            margin-top: 8px;
+            cursor: pointer;
+        }
+        .btn-act:hover { background: #fecaca; }
+
+        .cost-box {
+            background: #eff6ff;
+            border: 1px solid #bfdbfe;
+            border-radius: 4px;
+            padding: 8px 12px;
+            margin-top: 8px;
+            font-size: 13px;
+            color: #1e40af;
+        }
+
+        .profile-section-box {
+            background: #f8fafc;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 18px;
+        }
+        .profile-section-title {
+            margin: 0 0 14px;
+            font-size: 15px;
+            font-weight: bold;
+            color: #1e293b;
+            border-bottom: 1px solid #e2e8f0;
+            padding-bottom: 6px;
+        }
+        .btn-save-profile {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 4px;
+            font-size: 13px;
+            font-weight: bold;
+            cursor: pointer;
+            margin-top: 4px;
+        }
+        .btn-save-profile:hover { background: #1d4ed8; }
+
+        /* Стили Гарантийных Отчетов */
+        .report-header-panel {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: #f8fafc;
+            padding: 14px 16px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 16px;
+        }
+        .claim-check-item {
+            display: flex;
+            align-items: flex-start;
+            gap: 12px;
+            padding: 10px 12px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            margin-bottom: 8px;
+            background: #fff;
+            transition: background 0.15s;
+        }
+        .claim-check-item:hover { background: #f0f7ff; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <h2>Каталог оборудования</h2>
+    <div class="header-actions">
+        <span id="greeting"></span>
+
+        <!-- Кнопка перехода в панель администратора (отображается только у админа) -->
+        <a href="/admin.html" id="adminPanelBtn" class="account-btn" style="display: none; background: #e02424; border-color: #ef4444;">
+            ⚙️ Панель администратора
+        </a>
+
+        <button class="account-btn" onclick="openWarrantyReportsModal()">
+            📑 Гарантийный отчёт
+        </button>
+        <button class="account-btn" onclick="openProfileModal()">
+            👤 Профиль
+        </button>
+        <button class="account-btn" onclick="openAccountModal()">
+            📋 Мои заказы
+        </button>
+        <button class="cart-btn" onclick="openCart()">
+            🛒 Корзина (<span id="cartCount">0</span>)
+        </button>
+        <button class="logout-btn" onclick="logout()">Выйти</button>
+    </div>
+</div>
+
+<div class="container">
+    <div class="sidebar">
+        <h3>Каталог</h3>
+        <div id="categories">Загрузка...</div>
+    </div>
+
+    <div class="content">
+        <div class="breadcrumbs" id="breadcrumbs"></div>
+        <div id="rightPanel">
+            <p class="placeholder">← Выберите оборудование в каталоге слева</p>
+        </div>
+    </div>
+</div>
+
+<!-- ===================================================== -->
+<!-- Модальное окно 1: Реестр гарантийных актов            -->
+<!-- ===================================================== -->
+<div class="modal-overlay" id="warrantyReportsModal">
+    <div class="modal-content" style="max-width: 850px;">
+        <div class="modal-header">
+            <h3>Гарантийные акты и взаиморасчеты</h3>
+            <button class="modal-close" onclick="closeWarrantyReportsModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="report-header-panel">
+                <div>
+                    <strong>Реестр актов возмещения</strong>
+                    <div style="font-size: 12px; color: #64748b; margin-top: 2px;">История согласования расходов по гарантии с заводом и 1С</div>
+                </div>
+                <button class="checkout-btn" style="padding: 8px 14px; font-size: 13px;" onclick="openCreateWarrantyReportModal()">
+                    + Сформировать новый акт
+                </button>
+            </div>
+
+            <!-- Список актов -->
+            <div id="warrantyReportsList">
+                <p class="placeholder">Загрузка актов...</p>
+            </div>
+        </div>
+        <div class="modal-footer" style="justify-content: flex-end;">
+            <button class="back-btn" style="margin: 0;" onclick="closeWarrantyReportsModal()">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===================================================== -->
+<!-- Модальное окно 2: Создание нового гарантийного акта    -->
+<!-- ===================================================== -->
+<div class="modal-overlay" id="createWarrantyReportModal" style="z-index: 1050;">
+    <div class="modal-content" style="max-width: 650px;">
+        <div class="modal-header" style="background: #1e293b;">
+            <h3>Формирование нового гарантийного акта</h3>
+            <button class="modal-close" onclick="closeCreateWarrantyReportModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div style="font-size: 13px; color: #555; margin-bottom: 14px;">
+                Укажите период, за который хотите сформировать акт. В акт попадут только согласованные рекламации с установленной стоимостью ремонта, ранее не включенные в другие акты.
+            </div>
+
+            <div class="form-row">
+                <div class="form-group">
+                    <label>Дата с *</label>
+                    <input type="date" id="repDateFrom">
+                </div>
+                <div class="form-group">
+                    <label>Дата по *</label>
+                    <input type="date" id="repDateTo">
+                </div>
+            </div>
+
+            <button class="back-btn" style="width: 100%; margin-bottom: 16px;" onclick="loadAvailableClaims()">
+                🔍 Найти доступные рекламации за период
+            </button>
+
+            <!-- Блок найденных рекламаций -->
+            <div id="availableClaimsContainer" style="display: none;">
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px; background: #f0fdf4; padding: 8px 12px; border-radius: 4px; border: 1px solid #bbf7d0;">
+                    <span style="font-size: 13px; color: #166534; font-weight: bold;">
+                        Найдено рекламаций: <span id="repClaimsCount">0</span> шт.
+                    </span>
+                    <span style="font-size: 14px; color: #166534; font-weight: bold;">
+                        Итого: <span id="repCalculatedTotal">0</span> ₽
+                    </span>
+                </div>
+                <div id="claimsList" style="max-height: 250px; overflow-y: auto; margin-bottom: 14px;"></div>
+            </div>
+        </div>
+        <div class="modal-footer">
+            <button class="back-btn" style="margin: 0;" onclick="closeCreateWarrantyReportModal()">Отмена</button>
+            <button class="checkout-btn" id="btnSubmitReport" disabled onclick="submitCreateWarrantyReport()">
+                Сформировать и отправить акт в 1С
+            </button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно: Профиль пользователя -->
+<div class="modal-overlay" id="profileModal">
+    <div class="modal-content" style="max-width: 650px;">
+        <div class="modal-header">
+            <h3>Личный кабинет | Профиль пользователя</h3>
+            <button class="modal-close" onclick="closeProfileModal()">✕</button>
+        </div>
+        <div class="modal-body">
+
+            <!-- Блок 1: Реквизиты организации из 1С (Только чтение) -->
+            <div class="profile-section-box" style="background: #f1f5f9; border-color: #cbd5e1;">
+                <div class="profile-section-title" style="display: flex; justify-content: space-between; align-items: center;">
+                    <span>🏢 Организация / Контрагент (из 1С)</span>
+                    <span style="font-size: 11px; font-weight: normal; color: #64748b;">🔒 Реквизиты меняются через менеджера</span>
+                </div>
+                <div style="font-size: 13px; line-height: 1.6; color: #334155;">
+                    <div>Наименование: <strong id="profOrgName">—</strong></div>
+                    <div style="margin-top: 4px;">
+                        ИНН: <strong id="profOrgInn" style="font-family: monospace;">—</strong>
+                        <span id="profOrgKppWrap" style="margin-left: 12px; display: none;">
+                            КПП: <strong id="profOrgKpp" style="font-family: monospace;">—</strong>
+                        </span>
+                    </div>
+                    <div style="margin-top: 4px; color: #64748b;">
+                        Юр. адрес: <span id="profOrgAddress">—</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Блок 2: Контактные данные пользователя (Редактируемые) -->
+            <div class="profile-section-box">
+                <div class="profile-section-title">👤 Учётные и контактные данные</div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Логин для входа *</label>
+                        <input type="text" id="profLogin" placeholder="Логин">
+                    </div>
+                    <div class="form-group">
+                        <label>Электронная почта *</label>
+                        <input type="email" id="profEmail" placeholder="user@example.com">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Номер телефона</label>
+                    <input type="tel" id="profPhone" placeholder="+7 (999) 000-00-00">
+                </div>
+
+                <button class="btn-save-profile" id="btnSaveProfile" onclick="saveProfileData()">💾 Сохранить контакты</button>
+            </div>
+
+            <!-- Блок 3: Смена пароля -->
+            <div class="profile-section-box">
+                <div class="profile-section-title">🔒 Безопасность и смена пароля</div>
+                <div class="form-group">
+                    <label>Текущий действующий пароль *</label>
+                    <input type="password" id="profCurrentPass" placeholder="Введите ваш текущий пароль">
+                </div>
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Новый пароль *</label>
+                        <input type="password" id="profNewPass" placeholder="Минимум 6 символов">
+                    </div>
+                    <div class="form-group">
+                        <label>Повторите новый пароль *</label>
+                        <input type="password" id="profConfirmPass" placeholder="Повторите новый пароль">
+                    </div>
+                </div>
+                <button class="btn-save-profile" style="background: #475569;" id="btnSavePass" onclick="saveNewPassword()">🔑 Обновить пароль</button>
+            </div>
+
+        </div>
+        <div class="modal-footer" style="justify-content: flex-end;">
+            <button class="back-btn" style="margin: 0;" onclick="closeProfileModal()">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно: Личный кабинет (Мои заказы) -->
+<div class="modal-overlay" id="accountModal">
+    <div class="modal-content" style="max-width: 800px;">
+        <div class="modal-header">
+            <h3>Мои заказы и рекламации</h3>
+            <button class="modal-close" onclick="closeAccountModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <div class="account-tabs">
+                <button class="account-tab active" id="tabBtnWarranty" onclick="switchAccountTab('warranty')">🛡️ Гарантия (Рекламации)</button>
+                <button class="account-tab" id="tabBtnPaid" onclick="switchAccountTab('paid')">💳 Платные заказы</button>
+            </div>
+
+            <div id="accountWarrantyOrders">
+                <p class="placeholder">Загрузка...</p>
+            </div>
+            <div id="accountPaidOrders" style="display: none;">
+                <p class="placeholder">Загрузка...</p>
+            </div>
+        </div>
+        <div class="modal-footer" style="justify-content: flex-end;">
+            <button class="back-btn" style="margin: 0;" onclick="closeAccountModal()">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно: Корзина покупок -->
+<div class="modal-overlay" id="cartModal">
+    <div class="modal-content">
+        <div class="modal-header">
+            <h3>Корзина покупок</h3>
+            <button class="modal-close" onclick="closeCart()">✕</button>
+        </div>
+        <div class="modal-body" id="cartItemsContainer">
+            <p class="placeholder">Загрузка корзины...</p>
+        </div>
+        <div class="modal-footer">
+            <div class="total-amount">Итого: <span id="cartTotalPrice">0 ₽</span></div>
+            <button class="checkout-btn" onclick="startCheckout()">Оформить заказ</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно: Оформление заказа (Платный / Гарантийный) -->
+<div class="modal-overlay" id="orderModal">
+    <div class="modal-content" style="max-width: 620px;">
+        <div class="modal-header">
+            <h3>Оформление заказа</h3>
+            <button class="modal-close" onclick="closeOrderModal()">✕</button>
+        </div>
+        <div class="modal-body">
+            <label style="font-weight: bold; display: block; margin-bottom: 10px;">Выберите тип ремонта:</label>
+
+            <div class="repair-type-selector">
+                <label class="type-card active" id="cardPaid" onclick="selectRepairType('paid')">
+                    <input type="radio" name="repairType" value="paid" checked>
+                    💳 Платный ремонт
+                </label>
+                <label class="type-card" id="cardWarranty" onclick="selectRepairType('warranty')">
+                    <input type="radio" name="repairType" value="warranty">
+                    🛡️ Гарантийный ремонт
+                </label>
+            </div>
+
+            <div id="paidSection">
+                <p style="color: #666; font-size: 14px; line-height: 1.5;">
+                    Заказ будет оформлен как <strong>платный ремонт</strong> и передан в обработку.<br>
+                    Запчасти из корзины будут закреплены за заказом.
+                </p>
+            </div>
+
+            <form id="warrantyForm" class="warranty-form">
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Модель оборудования *</label>
+                        <div style="display: flex; gap: 8px;">
+                            <input type="text" id="wModel" placeholder="Нажмите «Выбрать» →" readonly required style="background: #f9f9f9; cursor: pointer;" onclick="openModelPicker()">
+                            <input type="hidden" id="wEquipmentId">
+                            <button type="button" class="back-btn" style="margin: 0; padding: 6px 14px; white-space: nowrap;" onclick="openModelPicker()">Выбрать</button>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label>Серийный номер *</label>
+                        <input type="text" id="wSerial" placeholder="Заводской номер" required>
+                    </div>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label>Уровень масла *</label>
+                        <select id="wOilLevel" required>
+                            <option value="Норма">Норма</option>
+                            <option value="Выше нормы">Выше нормы</option>
+                            <option value="Ниже нормы">Ниже нормы</option>
+                            <option value="Отсутствует">Отсутствует</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label>Состояние масла *</label>
+                        <select id="wOilCondition" required>
+                            <option value="Чистое">Чистое / прозрачное</option>
+                            <option value="Тёмное">Тёмное / отработанное</option>
+                            <option value="С эмульсией">С эмульсией (вода/пена)</option>
+                            <option value="С металлической стружкой">Со стружкой / осадком</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Дата продажи (из гарантийного талона) *</label>
+                    <input type="date" id="wSaleDate" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Счётчик моточасов (опционально)</label>
+                    <input type="number" id="wOperatingHours" min="0" placeholder="Например, 45">
+                </div>
+
+                <div class="form-group">
+                    <label>Причина обращения *</label>
+                    <input type="text" id="wReason" placeholder="Со слов клиента (например, не заводится)" required>
+                </div>
+
+                <div class="form-group">
+                    <label>Описание дефекта *</label>
+                    <textarea id="wDefect" rows="3" placeholder="Результаты внешнего осмотра и диагностики" required></textarea>
+                </div>
+
+                <div class="form-group">
+                    <label>Приложите фото и документы (можно выбрать несколько) *</label>
+                    <input type="file" id="wPhoto"
+                           accept="image/*,.pdf,.doc,.docx,.zip,.rar,.7z"
+                           multiple
+                           required
+                           onchange="updateSelectedFilesCount()">
+                    <div id="selectedFilesInfo" style="margin-top: 6px; font-size: 13px; color: #2e7d32; font-weight: bold;"></div>
+                </div>
+            </form>
+        </div>
+        <div class="modal-footer">
+            <button class="back-btn" style="margin: 0;" onclick="backToCartFromOrder()">← Назад в корзину</button>
+            <button class="checkout-btn" id="submitOrderBtn" onclick="submitOrder()">Подтвердить заказ</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модальное окно: Выбор модели из дерева категорий -->
+<div class="modal-overlay" id="modelPickerModal" style="z-index: 1100;">
+    <div class="modal-content" style="max-width: 500px; max-height: 70vh;">
+        <div class="modal-header">
+            <h3>Выберите модель оборудования</h3>
+            <button class="modal-close" onclick="closeModelPicker()">✕</button>
+        </div>
+        <div class="modal-body" id="modelPickerTree" style="padding: 16px;">
+            <p class="placeholder">Загрузка каталога...</p>
+        </div>
+    </div>
+</div>
+
+<script>
+    let currentRepairType = 'paid';
+    let cachedCategoryTree = null;
+    let availableClaimsData = [];
+
+    // Проверяем права админа
+    checkIfAdmin();
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        await fetch('/api/v1/csrf', { credentials: 'include' });
+        loadCategories();
+        refreshCartBadge();
+    });
+
+
+    // =====================================================
+    //  Функция чтения CSRF-токена из Cookie
+    // =====================================================
+    function getCsrfToken() {
+        const name = 'XSRF-TOKEN=';
+        const decodedCookie = decodeURIComponent(document.cookie);
+        const ca = decodedCookie.split(';');
+        for (let i = 0; i < ca.length; i++) {
+            let c = ca[i].trim();
+            if (c.indexOf(name) === 0) {
+                return c.substring(name.length, c.length);
+            }
+        }
+        return '';
+    }
+
+    // =====================================================
+    //  Универсальная функция-обертка authFetch
+    // =====================================================
+    async function authFetch(url, options = {}) {
+        options.headers = options.headers || {};
+
+        const method = (options.method || 'GET').toUpperCase();
+
+        // Spring Security требует CSRF-токен ТОЛЬКО для изменяющих методов: POST, PUT, DELETE, PATCH
+        if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
+            const csrfToken = getCsrfToken();
+            if (csrfToken) {
+                // Spring Security ищет заголовок X-XSRF-TOKEN
+                if (options.headers instanceof Headers) {
+                    options.headers.set('X-XSRF-TOKEN', csrfToken);
+                } else {
+                    options.headers['X-XSRF-TOKEN'] = csrfToken;
+                }
+            }
+        }
+
+        return fetch(url, options);
+    }
+
+    // =====================================================
+    //  Проверка прав администратора
+    // =====================================================
+    async function checkIfAdmin() {
+        try {
+            // Запрос идет без параметров — Spring Security определит пользователя по сессии
+            const res = await authFetch('/api/v1/auth/is-admin');
+            if (!res.ok) return;
+            const isAdmin = await res.json();
+            if (isAdmin === true) {
+                const btn = document.getElementById('adminPanelBtn');
+                if (btn) btn.style.display = 'inline-flex';
+            }
+        } catch (err) {
+            console.error('Ошибка проверки прав администратора:', err);
+        }
+    }
+
+    // =====================================================
+    //  ГАРАНТИЙНЫЕ ОТЧЁТЫ (АКТЫ ВЗАИМОРАСЧЁТОВ)
+    // =====================================================
+    function openWarrantyReportsModal() {
+        document.getElementById('warrantyReportsModal').style.display = 'flex';
+        loadWarrantyReports();
+    }
+
+    function closeWarrantyReportsModal() {
+        document.getElementById('warrantyReportsModal').style.display = 'none';
+    }
+
+    async function loadWarrantyReports() {
+        const container = document.getElementById('warrantyReportsList');
+        container.innerHTML = '<p class="placeholder">Загрузка реестра актов...</p>';
+
+        try {
+            const res = await authFetch(`/api/v1/account/warranty-reports`);
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+            const reports = await res.json();
+
+            if (!reports || reports.length === 0) {
+                container.innerHTML = '<p class="placeholder">Ранее сформированных гарантийных актов нет</p>';
+                return;
+            }
+
+            container.innerHTML = reports.map(r => {
+                const statusColor = r.status?.color || '#64748b';
+                const statusTitle = r.status?.title || r.status?.code || 'Сформирован';
+                const hasDiff = r.approvedAmount != null && Number(r.approvedAmount) !== Number(r.claimedAmount);
+
+                const itemsCount = (r.items || []).length;
+
+                return `
+                    <div class="order-card" style="border-left: 4px solid ${statusColor};">
+                        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 8px;">
+                            <div>
+                                <strong style="font-size: 15px;">${escapeHtml(r.reportNumber || ('Акт #' + r.id))}</strong>
+                                <span style="font-size: 12px; color: #64748b; margin-left: 8px;">
+                                    Период: ${r.dateFrom} — ${r.dateTo}
+                                </span>
+                            </div>
+                            <span class="status-badge" style="background: ${statusColor};">${escapeHtml(statusTitle)}</span>
+                        </div>
+
+                        <div style="background: #f8fafc; padding: 10px 12px; border-radius: 4px; font-size: 13px; margin: 8px 0;">
+                            <div>Заявлено к выплате: <strong>${Number(r.claimedAmount || 0).toLocaleString('ru-RU')} ₽</strong></div>
+                            ${r.approvedAmount != null ? `
+                                <div style="color: ${hasDiff ? '#b91c1c' : '#166534'}; margin-top: 4px;">
+                                    Утверждено заводом: <strong>${Number(r.approvedAmount).toLocaleString('ru-RU')} ₽</strong>
+                                    ${hasDiff ? ` (разница: ${(Number(r.approvedAmount) - Number(r.claimedAmount)).toLocaleString('ru-RU')} ₽)` : ''}
+                                </div>
+                            ` : '<div style="color: #64748b; margin-top: 4px; font-style: italic;">Ожидает проверки оператором 1С</div>'}
+
+                            ${r.comment1C ? `
+                                <div style="margin-top: 6px; color: #d97706; background: #fffbe8; padding: 6px 10px; border-radius: 4px; font-size: 12px;">
+                                    <b>Комментарий 1С:</b> «${escapeHtml(r.comment1C)}»
+                                </div>
+                            ` : ''}
+                        </div>
+
+                        ${itemsCount > 0 ? `
+                            <details style="font-size: 13px; margin-top: 8px;">
+                                <summary style="cursor: pointer; color: #2563eb; font-weight: bold;">
+                                    Состав акта (${itemsCount} рекламаций)
+                                </summary>
+                                <div style="margin-top: 8px; border-top: 1px dashed #cbd5e1; padding-top: 6px;">
+                                    ${r.items.map(it => {
+                    const itDate = it.dateOrder ? new Date(it.dateOrder).toLocaleDateString('ru-RU') : '—';
+                    return `
+                                            <div style="padding: 6px 0; border-bottom: 1px solid #f1f5f9; display: flex; justify-content: space-between; align-items: flex-start;">
+                                                <div style="flex: 1; padding-right: 12px;">
+                                                    <div>
+                                                        <strong style="color: #1976d2;">Заказ #${it.orderId}</strong>
+                                                        <span style="color: #64748b; font-size: 12px; margin-left: 6px;">от ${itDate}</span>
+                                                        • <b>${escapeHtml(it.equipmentName || 'Оборудование')}</b> (С/Н: <code>${escapeHtml(it.serialNumber || '—')}</code>)
+                                                    </div>
+                                                    <div style="color: #64748b; font-size: 12px; margin-top: 2px;">
+                                                        Дефект: ${escapeHtml(it.defect || '—')}
+                                                    </div>
+                                                </div>
+                                                <div style="text-align: right; white-space: nowrap;">
+                                                    <strong style="color: #166534;">${Number(it.repairCost || 0).toLocaleString('ru-RU')} ₽</strong>
+                                                </div>
+                                            </div>
+                                        `;
+                }).join('')}
+                                </div>
+                            </details>
+                        ` : ''}
+
+                        <div style="margin-top: 10px; display: flex; gap: 8px;">
+                            <button class="btn-act" style="background:#e0f2fe; color:#0369a1; border-color:#bae6fd;" onclick="downloadWarrantyReportPdf(${r.id})">
+                                📄 Скачать печатный акт (PDF)
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        } catch (e) {
+            container.innerHTML = `<p style="color:red; text-align:center;">Не удалось загрузить акты: ${e.message}</p>`;
+        }
+    }
+
+    function openCreateWarrantyReportModal() {
+        document.getElementById('createWarrantyReportModal').style.display = 'flex';
+        const now = new Date();
+        const firstDay = new Date(now.getFullYear(), now.getMonth(), 1).toISOString().split('T')[0];
+        const today = now.toISOString().split('T')[0];
+
+        document.getElementById('repDateFrom').value = firstDay;
+        document.getElementById('repDateTo').value = today;
+        document.getElementById('availableClaimsContainer').style.display = 'none';
+        document.getElementById('btnSubmitReport').disabled = true;
+    }
+
+    function closeCreateWarrantyReportModal() {
+        document.getElementById('createWarrantyReportModal').style.display = 'none';
+    }
+
+    async function loadAvailableClaims() {
+        const dateFrom = document.getElementById('repDateFrom').value;
+        const dateTo = document.getElementById('repDateTo').value;
+
+        if (!dateFrom || !dateTo) {
+            alert('Укажите обе даты периода');
+            return;
+        }
+
+        const container = document.getElementById('claimsList');
+        container.innerHTML = '<p class="placeholder">Поиск согласованных рекламаций...</p>';
+        document.getElementById('availableClaimsContainer').style.display = 'block';
+
+        try {
+            const res = await authFetch(`/api/v1/account/warranty-reports/available-claims?dateFrom=${dateFrom}&dateTo=${dateTo}`);
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+            const data = await res.json();
+
+            availableClaimsData = Array.isArray(data) ? data : (data.claims || []);
+
+            if (availableClaimsData.length === 0) {
+                container.innerHTML = '<p class="placeholder" style="color: #64748b;">Нет свободных подтверждённых рекламаций за этот период</p>';
+                document.getElementById('repClaimsCount').textContent = '0';
+                document.getElementById('repCalculatedTotal').textContent = '0';
+                document.getElementById('btnSubmitReport').disabled = true;
+                return;
+            }
+
+            let total = 0;
+            container.innerHTML = availableClaimsData.map((c, index) => {
+                total += Number(c.repairCost || 0);
+                const orderDate = c.dateOrder ? new Date(c.dateOrder).toLocaleDateString('ru-RU') : '—';
+
+                return `
+                    <div class="claim-check-item" style="cursor: default;">
+                        <span style="color: #64748b; font-weight: bold; width: 20px;">${index + 1}.</span>
+                        <div style="flex: 1; font-size: 13px;">
+                            <div style="display:flex; justify-content:space-between;">
+                                <strong>Заказ #${c.orderId} от ${orderDate}</strong>
+                                <strong style="color: #166534;">${Number(c.repairCost || 0).toLocaleString('ru-RU')} ₽</strong>
+                            </div>
+                            <div style="color: #475569; margin-top: 2px;">
+                                ${escapeHtml(c.equipmentName || 'Оборудование')} (С/Н: <code>${escapeHtml(c.serialNumber || '—')}</code>)
+                            </div>
+                            <div style="color: #64748b; font-size: 12px; margin-top: 2px;">
+                                Дефект: ${escapeHtml(c.defect || '—')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('repClaimsCount').textContent = availableClaimsData.length;
+            document.getElementById('repCalculatedTotal').textContent = total.toLocaleString('ru-RU');
+            document.getElementById('btnSubmitReport').disabled = false;
+
+        } catch (e) {
+            container.innerHTML = `<p style="color:red; text-align:center;">Ошибка: ${e.message}</p>`;
+        }
+    }
+
+    async function submitCreateWarrantyReport() {
+        const dateFrom = document.getElementById('repDateFrom').value;
+        const dateTo = document.getElementById('repDateTo').value;
+
+        if (!availableClaimsData || availableClaimsData.length === 0) {
+            alert('Нет доступных рекламаций для включения в отчёт');
+            return;
+        }
+
+        if (!confirm(`Создать отчёт за период с ${dateFrom} по ${dateTo}?`)) {
+            return;
+        }
+
+        const orderIds = availableClaimsData.map(c => c.orderId ?? c.id);
+
+        try {
+            const res = await authFetch(`/api/v1/account/warranty-reports`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({
+                    dateFrom,
+                    dateTo,
+                    orderIds: orderIds
+                })
+            });
+
+            if (!res.ok) {
+                const err = await res.json().catch(() => ({}));
+                throw new Error(err.message || 'Ошибка создания отчёта');
+            }
+
+            alert('Отчёт успешно сформирован!');
+            closeCreateWarrantyReportModal();
+            await loadWarrantyReports();
+        } catch (e) {
+            alert(e.message);
+        }
+    }
+
+    async function downloadWarrantyReportPdf(reportId) {
+        try {
+            const response = await authFetch(`/api/v1/account/warranty-reports/${reportId}/download`);
+            if (!response.ok) {
+                alert('Файл акта формируется или недоступен (код ' + response.status + ')');
+                return;
+            }
+            const blob = await response.blob();
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = downloadUrl;
+            a.download = `Akt_warranty_${reportId}.pdf`;
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(downloadUrl);
+        } catch (err) {
+            alert('Ошибка при скачивании: ' + err.message);
+        }
+    }
+
+    // =====================================================
+    //  ЛИЧНЫЙ КАБИНЕТ: ПРОФИЛЬ ПОЛЬЗОВАТЕЛЯ
+    // =====================================================
+    async function openProfileModal() {
+        document.getElementById('profileModal').style.display = 'flex';
+
+        // Очищаем поля смены пароля
+        document.getElementById('profCurrentPass').value = '';
+        document.getElementById('profNewPass').value = '';
+        document.getElementById('profConfirmPass').value = '';
+
+        try {
+            const res = await authFetch('/api/v1/profile');
+            if (!res.ok) throw new Error('Ошибка загрузки профиля: ' + res.status);
+            const data = await res.json();
+
+            // 1. Заполняем реквизиты компании (Read-Only)
+            document.getElementById('profOrgName').textContent = data.name || 'Не указано';
+            document.getElementById('profOrgInn').textContent = data.inn || '—';
+            document.getElementById('profOrgAddress').textContent = data.legalAddress || 'Не указан';
+
+            const kppWrap = document.getElementById('profOrgKppWrap');
+            if (data.kpp) {
+                document.getElementById('profOrgKpp').textContent = data.kpp;
+                kppWrap.style.display = 'inline';
+            } else {
+                kppWrap.style.display = 'none';
+            }
+
+            // 2. Заполняем редактируемые контактные данные
+            document.getElementById('profLogin').value = data.login || '';
+            document.getElementById('profEmail').value = data.email || '';
+            document.getElementById('profPhone').value = data.phone || '';
+
+        } catch (err) {
+            console.error('Ошибка загрузки профиля', err);
+            alert('Не удалось загрузить данные профиля: ' + err.message);
+        }
+    }
+
+    function closeProfileModal() {
+        document.getElementById('profileModal').style.display = 'none';
+    }
+
+    async function saveProfileData() {
+        const login = document.getElementById('profLogin').value.trim();
+        const email = document.getElementById('profEmail').value.trim();
+        const phone = document.getElementById('profPhone').value.trim();
+
+        // Валидация логина и email
+        if (!login) {
+            alert('Поле "Логин" обязательно для заполнения');
+            return;
+        }
+
+        if (!email || !email.includes('@')) {
+            alert('Пожалуйста, введите корректный адрес электронной почты');
+            return;
+        }
+
+        const btn = document.getElementById('btnSaveProfile');
+        btn.disabled = true;
+        btn.textContent = 'Сохранение...';
+
+        try {
+            const res = await authFetch('/api/v1/profile', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ login, email, phone })
+            });
+
+            if (res.ok) {
+                alert('Данные профиля успешно обновлены!');
+
+                // Если в localStorage хранится объект user — обновляем его
+                const storedUser = localStorage.getItem('user');
+                if (storedUser) {
+                    try {
+                        const userObj = JSON.parse(storedUser);
+                        userObj.login = login;
+                        userObj.email = email;
+                        localStorage.setItem('user', JSON.stringify(userObj));
+                    } catch (e) {}
+                }
+            } else {
+                const errData = await res.json().catch(() => null);
+                alert(errData?.message || ('Ошибка сохранения данных: код ' + res.status));
+            }
+        } catch (err) {
+            alert('Ошибка соединения с сервером при сохранении профиля');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '💾 Сохранить контакты';
+        }
+    }
+
+    async function saveNewPassword() {
+        const currentPassword = document.getElementById('profCurrentPass').value;
+        const newPassword = document.getElementById('profNewPass').value;
+        const confirmPassword = document.getElementById('profConfirmPass').value;
+
+        if (!currentPassword) {
+            alert('Введите текущий действующий пароль');
+            return;
+        }
+
+        if (!newPassword || newPassword.length < 6) {
+            alert('Новый пароль должен содержать как минимум 6 символов');
+            return;
+        }
+
+        if (newPassword !== confirmPassword) {
+            alert('Новый пароль и подтверждение не совпадают');
+            return;
+        }
+
+        const btn = document.getElementById('btnSavePass');
+        btn.disabled = true;
+        btn.textContent = 'Обновление...';
+
+        try {
+            const res = await authFetch('/api/v1/profile/password', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ currentPassword, newPassword, confirmPassword })
+            });
+
+            if (res.ok) {
+                alert('Пароль успешно изменён! Используйте его при следующем входе.');
+                document.getElementById('profCurrentPass').value = '';
+                document.getElementById('profNewPass').value = '';
+                document.getElementById('profConfirmPass').value = '';
+            } else {
+                const errData = await res.json().catch(() => null);
+                alert(errData?.message || ('Ошибка смены пароля: код ' + res.status));
+            }
+        } catch (err) {
+            alert('Ошибка соединения с сервером');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '🔑 Обновить пароль';
+        }
+    }
+
+    // =====================================================
+    //  ЛИЧНЫЙ КАБИНЕТ (Мои заказы)
+    // =====================================================
+    function openAccountModal() {
+        document.getElementById('accountModal').style.display = 'flex';
+        switchAccountTab('warranty');
+    }
+
+    function closeAccountModal() {
+        document.getElementById('accountModal').style.display = 'none';
+    }
+
+    function switchAccountTab(tab) {
+        const btnW = document.getElementById('tabBtnWarranty');
+        const btnP = document.getElementById('tabBtnPaid');
+        const secW = document.getElementById('accountWarrantyOrders');
+        const secP = document.getElementById('accountPaidOrders');
+
+        if (tab === 'warranty') {
+            btnW.classList.add('active');
+            btnP.classList.remove('active');
+            secW.style.display = 'block';
+            secP.style.display = 'none';
+            loadAccountWarrantyOrders();
+        } else {
+            btnP.classList.add('active');
+            btnW.classList.remove('active');
+            secW.style.display = 'none';
+            secP.style.display = 'block';
+            loadAccountPaidOrders();
+        }
+    }
+
+    async function loadAccountWarrantyOrders() {
+        const container = document.getElementById('accountWarrantyOrders');
+        container.innerHTML = '<p class="placeholder">Загрузка гарантийных заказов...</p>';
+
+        try {
+            const res = await authFetch('/api/v1/account/orders/warranty');
+            if (!res.ok) throw new Error('Код ошибки ' + res.status);
+            const orders = await res.json();
+
+            if (!orders || orders.length === 0) {
+                container.innerHTML = '<p class="placeholder">У вас нет гарантийных заказов</p>';
+                return;
+            }
+
+            container.innerHTML = orders.map(o => {
+                const st = o.processingStatus || o.status;
+                const statusTitle = st?.title || st?.name || 'Новый заказ';
+                const statusColor = st?.color || '#f59e0b';
+                const statusCode = st?.code || 'NEW';
+
+                const formattedDate = o.dateOrder
+                    ? new Date(o.dateOrder).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
+                    : '—';
+
+                return `
+                <div class="order-card" style="border-left: 4px solid ${statusColor};">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <div>
+                            <strong>Заявка по гарантии #${o.orderId}</strong>
+                            <span style="font-size: 12px; color: #64748b; margin-left: 8px;">от ${formattedDate}</span>
+                        </div>
+                        <span class="status-badge" style="background: ${statusColor};">${escapeHtml(statusTitle)}</span>
+                    </div>
+
+                    <div style="font-size: 13px; color: #555; line-height: 1.5;">
+                        <div><strong>Оборудование:</strong> ${escapeHtml(o.equipmentName || '—')} (С/Н: ${escapeHtml(o.serialNumber || '—')})</div>
+                        <div><strong>Причина:</strong> ${escapeHtml(o.reason || '—')}</div>
+                        <div><strong>Дефект:</strong> ${escapeHtml(o.descriptionDefect || '—')}</div>
+                    </div>
+
+                    ${o.repairCost != null ? `
+                        <div class="cost-box">
+                            <strong>Оценка ремонта по гарантии:</strong> ${Number(o.repairCost).toLocaleString('ru-RU')} ₽
+                        </div>
+                    ` : ''}
+
+                    ${statusCode === 'WARRANTY_DENIED' ? `
+                        <div style="margin-top: 8px;">
+                            <button class="btn-act" onclick="downloadRejectionAct(${o.orderId})">
+                                📄 Скачать Акт об отказе в гарантии
+                            </button>
+                        </div>
+                    ` : ''}
+
+                    ${o.parts && o.parts.length > 0 ? `
+                        <div style="margin-top: 10px; font-size: 13px;">
+                            <strong>Запрошенные запчасти (${o.parts.length} шт.):</strong>
+                            <ul style="margin: 4px 0 0 18px; padding: 0;">
+                                ${o.parts.map(p => `
+                                    <li>${escapeHtml(p.name)} [${escapeHtml(p.article || 'б/а')}] — <strong>${p.quantity} шт.</strong></li>
+                                `).join('')}
+                            </ul>
+                        </div>
+                    ` : ''}
+
+                    ${o.trackingNumber ? `
+                        <div class="track-box">
+                            <div>
+                                <div class="track-item-title">ТК:</div>
+                                <div class="track-item-val">${escapeHtml(o.shippingCompany || '—')}</div>
+                            </div>
+                            <div>
+                                <div class="track-item-title">Трек-номер:</div>
+                                <div class="track-item-val">${escapeHtml(o.trackingNumber)}</div>
+                            </div>
+                            <div>
+                                <div class="track-item-title">Дата отправки:</div>
+                                <div class="track-item-val">${o.shippingDate || '—'}</div>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            }).join('');
+        } catch (e) {
+            container.innerHTML = `<p style="color:red; text-align:center;">Не удалось загрузить заказы: ${e.message}</p>`;
+        }
+    }
+
+    async function downloadRejectionAct(orderId) {
+        try {
+            const response = await authFetch(`/api/v1/account/orders/${orderId}/rejection-act`);
+
+            if (!response.ok) {
+                const errData = await response.json().catch(() => null);
+                const errorMsg = errData?.message || errData?.error || `Акт об отказе недоступен (код ${response.status})`;
+                alert('⚠️ ' + errorMsg);
+                return;
+            }
+
+            // 1. Извлекаем оригинальное имя и расширение файла из заголовка ответа сервера
+            let filename = `Akt_ob_otkaze_zakaz_${orderId}`; // запасное имя на случай отсутствия заголовка
+            const disposition = response.headers.get('Content-Disposition');
+
+            if (disposition) {
+                // Сначала ищем формат по стандарту RFC 5987 (для кириллицы: filename*=UTF-8''...)
+                const utf8Match = disposition.match(/filename\*=UTF-8''([^;]+)/i);
+                if (utf8Match && utf8Match[1]) {
+                    filename = decodeURIComponent(utf8Match[1]);
+                } else {
+                    // Если его нет, берём стандартный filename="..."
+                    const standardMatch = disposition.match(/filename="?([^";]+)"?/i);
+                    if (standardMatch && standardMatch[1]) {
+                        filename = standardMatch[1];
+                    }
+                }
+            }
+
+            // 2. Создаем Blob и скачиваем с родным именем и расширением
+            const blob = await response.blob();
+            const downloadUrl = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = downloadUrl;
+            a.download = filename; // <-- Сюда подставится akt.jpg, scan.png или dogovor.pdf
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+            window.URL.revokeObjectURL(downloadUrl);
+
+        } catch (err) {
+            alert('Ошибка при скачивании файла: ' + err.message);
+        }
+    }
+
+    async function loadAccountPaidOrders() {
+        const container = document.getElementById('accountPaidOrders');
+        container.innerHTML = '<p class="placeholder">Загрузка платных заказов...</p>';
+
+        try {
+            const res = await authFetch('/api/v1/account/orders/paid');
+            if (!res.ok) throw new Error('Код ошибки ' + res.status);
+            const orders = await res.json();
+
+            if (!orders || orders.length === 0) {
+                container.innerHTML = '<p class="placeholder">У вас нет платных заказов</p>';
+                return;
+            }
+
+            container.innerHTML = orders.map(o => {
+                const st = o.processingStatus || o.status;
+                const statusTitle = st?.title || st?.name || 'Оплачен';
+                const statusColor = st?.color || '#2563eb';
+
+                const formattedDate = o.dateOrder
+                    ? new Date(o.dateOrder).toLocaleString('ru-RU', { dateStyle: 'short', timeStyle: 'short' })
+                    : '—';
+
+                return `
+                <div class="order-card" style="border-left: 4px solid ${statusColor};">
+                    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:8px;">
+                        <div>
+                            <strong>Платный заказ #${o.orderId}</strong>
+                            <span style="font-size: 12px; color: #64748b; margin-left: 8px;">от ${formattedDate}</span>
+                        </div>
+                        <span class="status-badge" style="background: ${statusColor};">${escapeHtml(statusTitle)}</span>
+                    </div>
+
+                    ${o.parts && o.parts.length > 0 ? `
+                        <table class="parts-table" style="font-size: 13px; margin-top: 8px;">
+                            <thead>
+                                <tr>
+                                    <th>Артикул</th>
+                                    <th>Наименование</th>
+                                    <th style="text-align:center;">Кол-во</th>
+                                    <th style="text-align:right;">Сумма</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                ${o.parts.map(p => `
+                                    <tr>
+                                        <td class="article">${escapeHtml(p.article || '—')}</td>
+                                        <td>${escapeHtml(p.name)}</td>
+                                        <td style="text-align:center;">${p.quantity}</td>
+                                        <td style="text-align:right;" class="price">${p.price ? (p.price * p.quantity).toLocaleString('ru-RU') + ' ₽' : '—'}</td>
+                                    </tr>
+                                `).join('')}
+                            </tbody>
+                        </table>
+                    ` : ''}
+
+                    <div style="text-align:right; font-weight:bold; margin-top:8px;">
+                        Итого: <span class="price">${Number(o.totalAmount || 0).toLocaleString('ru-RU')} ₽</span>
+                    </div>
+
+                    ${o.trackingNumber ? `
+                        <div class="track-box">
+                            <div>
+                                <div class="track-item-title">ТК:</div>
+                                <div class="track-item-val">${escapeHtml(o.shippingCompany || '—')}</div>
+                            </div>
+                            <div>
+                                <div class="track-item-title">Трек-номер:</div>
+                                <div class="track-item-val">${escapeHtml(o.trackingNumber)}</div>
+                            </div>
+                            <div>
+                                <div class="track-item-title">Дата отправки:</div>
+                                <div class="track-item-val">${o.shippingDate || '—'}</div>
+                            </div>
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+            }).join('');
+        } catch (e) {
+            container.innerHTML = `<p style="color:red; text-align:center;">Не удалось загрузить заказы: ${e.message}</p>`;
+        }
+    }
+
+    // =====================================================
+    //  Корзина: Загрузка и бейдж
+    // =====================================================
+    async function refreshCartBadge() {
+        try {
+            const res = await authFetch('/api/v1/cart');
+            if (!res.ok) return;
+            const cart = await res.json();
+            const count = cart.items ? cart.items.reduce((sum, item) => sum + item.quantity, 0) : 0;
+            document.getElementById('cartCount').textContent = count;
+        } catch (e) {
+            console.error('Не удалось обновить бейдж корзины', e);
+        }
+    }
+
+    async function addToCart(partId, btnElement) {
+        try {
+            if (btnElement) {
+                btnElement.textContent = '✓';
+                btnElement.style.background = '#2e7d32';
+            }
+
+            const res = await authFetch('/api/v1/cart/add/' + partId, {
+                method: 'POST'
+            });
+
+            if (res.ok) {
+                await refreshCartBadge();
+            } else {
+                alert('Ошибка добавления: ' + res.status);
+            }
+        } catch (err) {
+            alert('Ошибка соединения при добавлении в корзину');
+        } finally {
+            if (btnElement) {
+                setTimeout(() => {
+                    btnElement.textContent = '+';
+                    btnElement.style.background = '#4a90d9';
+                }, 800);
+            }
+        }
+    }
+
+    async function increaseItem(partId) {
+        try {
+            const res = await authFetch('/api/v1/cart/add/' + partId, {
+                method: 'POST'
+            });
+            if (res.ok) {
+                await reloadCartModal();
+                await refreshCartBadge();
+            }
+        } catch (e) {
+            alert('Ошибка при увеличении количества');
+        }
+    }
+
+    async function decreaseItem(partId, currentQty) {
+        if (currentQty <= 1) {
+            if (confirm('Удалить эту позицию из корзины?')) {
+                await removeItem(partId);
+            }
+            return;
+        }
+
+        try {
+            const res = await authFetch('/api/v1/cart/decrease/' + partId, {
+                method: 'POST'
+            });
+            if (res.ok) {
+                await reloadCartModal();
+                await refreshCartBadge();
+            }
+        } catch (e) {
+            alert('Ошибка при уменьшении количества');
+        }
+    }
+
+    async function removeItem(partId) {
+        try {
+            const res = await authFetch('/api/v1/cart/remove/' + partId, {
+                method: 'DELETE'
+            });
+            if (res.ok) {
+                await reloadCartModal();
+                await refreshCartBadge();
+            }
+        } catch (e) {
+            alert('Ошибка при удалении позиции');
+        }
+    }
+
+    async function openCart() {
+        document.getElementById('cartModal').style.display = 'flex';
+        await reloadCartModal();
+    }
+
+    async function reloadCartModal() {
+        const container = document.getElementById('cartItemsContainer');
+        try {
+            const res = await authFetch('/api/v1/cart');
+            if (!res.ok) {
+                container.innerHTML = '<p class="placeholder">Ошибка загрузки корзины: ' + res.status + '</p>';
+                return;
+            }
+
+            const cart = await res.json();
+            renderCartModal(cart);
+        } catch (err) {
+            container.innerHTML = '<p class="placeholder">Ошибка: ' + err.message + '</p>';
+        }
+    }
+
+    function renderCartModal(cart) {
+        const container = document.getElementById('cartItemsContainer');
+        document.getElementById('cartTotalPrice').textContent = (cart.totalPrice || 0) + ' ₽';
+
+        if (!cart.items || cart.items.length === 0) {
+            container.innerHTML = '<p class="placeholder">Ваша корзина пуста</p>';
+            return;
+        }
+
+        cart.items.sort((a, b) => a.partId - b.partId);
+
+        container.innerHTML = `
+            <table class="parts-table">
+                <thead>
+                    <tr>
+                        <th>Артикул</th>
+                        <th>Наименование</th>
+                        <th>Цена</th>
+                        <th style="text-align: center;">Количество</th>
+                        <th>Сумма</th>
+                        <th style="text-align: center; width: 40px;"></th>
+                    </tr>
+                </thead>
+                <tbody>
+                    ${cart.items.map(item => `
+                        <tr>
+                            <td class="article">${item.article}</td>
+                            <td>${item.name}</td>
+                            <td class="price">${item.price} ₽</td>
+                            <td style="text-align: center;">
+                                <div class="qty-control">
+                                    <button class="qty-btn" title="Уменьшить" onclick="decreaseItem(${item.partId}, ${item.quantity})">-</button>
+                                    <span class="qty-val">${item.quantity}</span>
+                                    <button class="qty-btn" title="Увеличить" onclick="increaseItem(${item.partId})">+</button>
+                                </div>
+                            </td>
+                            <td class="price">${item.total} ₽</td>
+                            <td style="text-align: center;">
+                                <button class="delete-btn" title="Удалить из корзины" onclick="removeItem(${item.partId})">🗑️</button>
+                            </td>
+                        </tr>
+                    `).join('')}
+                </tbody>
+            </table>
+        `;
+    }
+
+    function closeCart() {
+        document.getElementById('cartModal').style.display = 'none';
+    }
+
+    // =====================================================
+    //  Оформление заказа (Платный / Гарантийный)
+    // =====================================================
+    function startCheckout() {
+        closeCart();
+        document.getElementById('orderModal').style.display = 'flex';
+        selectRepairType('paid');
+    }
+
+    function closeOrderModal() {
+        document.getElementById('orderModal').style.display = 'none';
+    }
+
+    function backToCartFromOrder() {
+        closeOrderModal();
+        openCart();
+    }
+
+    function selectRepairType(type) {
+        currentRepairType = type;
+        const cardPaid = document.getElementById('cardPaid');
+        const cardWarranty = document.getElementById('cardWarranty');
+        const paidSection = document.getElementById('paidSection');
+        const warrantyForm = document.getElementById('warrantyForm');
+        const submitBtn = document.getElementById('submitOrderBtn');
+
+        if (type === 'paid') {
+            cardPaid.classList.add('active');
+            cardWarranty.classList.remove('active');
+            paidSection.style.display = 'block';
+            warrantyForm.style.display = 'none';
+            submitBtn.textContent = 'Подтвердить платный заказ';
+        } else {
+            cardWarranty.classList.add('active');
+            cardPaid.classList.remove('active');
+            paidSection.style.display = 'none';
+            warrantyForm.style.display = 'block';
+            submitBtn.textContent = 'Отправить заявку по гарантии';
+        }
+    }
+
+    async function submitOrder() {
+        if (currentRepairType === 'paid') {
+            try {
+                const res = await authFetch('/api/v1/orders/paid', {
+                    method: 'POST'
+                });
+
+                if (res.ok) {
+                    alert('Платный заказ успешно оформлен!');
+                    completeOrder();
+                } else {
+                    const errData = await res.json().catch(() => null);
+                    const serverMessage = errData?.message || errData?.reason;
+                    alert(serverMessage || ('Ошибка оформления заказа: код ' + res.status));
+                }
+            } catch (err) {
+                alert('Ошибка соединения с сервером');
+            }
+
+        } else {
+            const form = document.getElementById('warrantyForm');
+            if (!form.checkValidity()) {
+                form.reportValidity();
+                return;
+            }
+
+            const equipId = document.getElementById('wEquipmentId') ? document.getElementById('wEquipmentId').value : null;
+
+            if (!equipId) {
+                alert("Пожалуйста, нажмите кнопку «Выбрать» и укажите модель оборудования!");
+                return;
+            }
+
+            const formData = new FormData();
+            formData.append('equipmentId', equipId);
+            formData.append('model', document.getElementById('wModel').value);
+            formData.append('serialNumber', document.getElementById('wSerial').value);
+            formData.append('oilLevel', document.getElementById('wOilLevel').value);
+            formData.append('oilCondition', document.getElementById('wOilCondition').value);
+            formData.append('saleDate', document.getElementById('wSaleDate').value);
+            formData.append('clientReason', document.getElementById('wReason').value);
+            formData.append('defectDescription', document.getElementById('wDefect').value);
+
+            const operatingHours = document.getElementById('wOperatingHours').value;
+            if (operatingHours) {
+                formData.append('operatingHours', operatingHours);
+            }
+
+            const fileInput = document.getElementById('wPhoto');
+            if (fileInput.files.length > 0) {
+                for (let i = 0; i < fileInput.files.length; i++) {
+                    formData.append('files', fileInput.files[i]);
+                }
+            }
+
+            try {
+                const res = await authFetch('/api/v1/orders/warranty', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (res.ok) {
+                    alert('Гарантийная заявка успешно отправлена!');
+                    completeOrder();
+                } else {
+                    const errData = await res.json().catch(() => null);
+                    alert(errData?.message || ('Ошибка отправки: ' + res.status));
+                }
+            } catch (err) {
+                alert('Ошибка соединения с сервером');
+            }
+        }
+    }
+
+    function completeOrder() {
+        closeOrderModal();
+        document.getElementById('warrantyForm').reset();
+        document.getElementById('selectedFilesInfo').textContent = '';
+        refreshCartBadge();
+    }
+
+    // =====================================================
+    //  Модальное окно выбора модели оборудования
+    // =====================================================
+    async function openModelPicker() {
+        document.getElementById('modelPickerModal').style.display = 'flex';
+        const container = document.getElementById('modelPickerTree');
+
+        if (cachedCategoryTree) {
+            container.innerHTML = '';
+            container.appendChild(buildPickerTree(cachedCategoryTree));
+            return;
+        }
+
+        container.innerHTML = '<p class="placeholder">Загрузка каталога...</p>';
+        try {
+            const res = await authFetch('/api/v1/category');
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+            cachedCategoryTree = await res.json();
+
+            container.innerHTML = '';
+            container.appendChild(buildPickerTree(cachedCategoryTree));
+        } catch (e) {
+            container.innerHTML = '<p class="placeholder">Не удалось загрузить каталог</p>';
+        }
+    }
+
+    function closeModelPicker() {
+        document.getElementById('modelPickerModal').style.display = 'none';
+    }
+
+    function buildPickerTree(categories) {
+        const list = document.createElement('div');
+
+        categories.forEach(cat => {
+            const hasChildren = cat.children && cat.children.length > 0;
+
+            const item = document.createElement('div');
+            item.className = 'tree-item';
+            item.innerHTML = hasChildren
+                ? '<span class="arrow">▶</span> ' + cat.name
+                : '&nbsp;&nbsp;&nbsp;&nbsp; 📦 <strong>' + cat.name + '</strong>';
+
+            item.onclick = (e) => {
+                e.stopPropagation();
+
+                if (hasChildren) {
+                    const childrenDiv = item.nextElementSibling;
+                    childrenDiv.classList.toggle('open');
+                    const arrow = item.querySelector('.arrow');
+                    if (arrow) arrow.classList.toggle('rotated');
+                } else {
+                    selectEquipmentModel(cat.id, cat.name);
+                }
+            };
+
+            list.appendChild(item);
+
+            if (hasChildren) {
+                const childrenDiv = document.createElement('div');
+                childrenDiv.className = 'tree-children';
+                childrenDiv.appendChild(buildPickerTree(cat.children));
+                list.appendChild(childrenDiv);
+            }
+        });
+
+        return list;
+    }
+
+    function selectEquipmentModel(id, name) {
+        document.getElementById('wModel').value = name;
+        document.getElementById('wEquipmentId').value = id;
+        closeModelPicker();
+    }
+
+    window.onclick = function(event) {
+        const cartModal = document.getElementById('cartModal');
+        const orderModal = document.getElementById('orderModal');
+        const pickerModal = document.getElementById('modelPickerModal');
+        const accountModal = document.getElementById('accountModal');
+        const profileModal = document.getElementById('profileModal');
+        const warrantyReportsModal = document.getElementById('warrantyReportsModal');
+        const createWarrantyReportModal = document.getElementById('createWarrantyReportModal');
+
+        if (event.target === cartModal) closeCart();
+        if (event.target === orderModal) closeOrderModal();
+        if (event.target === pickerModal) closeModelPicker();
+        if (event.target === accountModal) closeAccountModal();
+        if (event.target === profileModal) closeProfileModal();
+        if (event.target === warrantyReportsModal) closeWarrantyReportsModal();
+        if (event.target === createWarrantyReportModal) closeCreateWarrantyReportModal();
+    };
+
+    function updateSelectedFilesCount() {
+        const input = document.getElementById('wPhoto');
+        const info = document.getElementById('selectedFilesInfo');
+
+        if (input.files.length > 0) {
+            info.textContent = `✓ Выбрано файлов: ${input.files.length} шт.`;
+        } else {
+            info.textContent = '';
+        }
+    }
+
+    // =====================================================
+    //  Загрузка дерева категорий (Главное меню)
+    // =====================================================
+    async function loadCategories() {
+        try {
+            const res = await authFetch('/api/v1/category');
+            if (!res.ok) {
+                document.getElementById('categories').textContent = 'Ошибка: ' + res.status;
+                return;
+            }
+            const tree = await res.json();
+            cachedCategoryTree = tree;
+            const container = document.getElementById('categories');
+            container.innerHTML = '';
+            container.appendChild(buildTree(tree, []));
+        } catch (err) {
+            document.getElementById('categories').textContent = 'Ошибка: ' + err.message;
+        }
+    }
+
+    function buildTree(categories, pathSoFar) {
+        const list = document.createElement('div');
+
+        categories.forEach(cat => {
+            const hasChildren = cat.children && cat.children.length > 0;
+            const currentPath = [...pathSoFar, cat];
+
+            const item = document.createElement('div');
+            item.className = 'tree-item';
+            item.innerHTML = hasChildren
+                ? '<span class="arrow">▶</span> ' + cat.name
+                : '&nbsp;&nbsp;&nbsp;&nbsp;' + cat.name;
+
+            item.onclick = (e) => {
+                e.stopPropagation();
+                if (hasChildren) {
+                    const childrenDiv = item.nextElementSibling;
+                    childrenDiv.classList.toggle('open');
+                    const arrow = item.querySelector('.arrow');
+                    if (arrow) arrow.classList.toggle('rotated');
+                } else {
+                    document.querySelectorAll('.tree-item').forEach(el => el.classList.remove('active'));
+                    item.classList.add('active');
+                    loadNodes(cat, currentPath);
+                }
+            };
+
+            list.appendChild(item);
+
+            if (hasChildren) {
+                const childrenDiv = document.createElement('div');
+                childrenDiv.className = 'tree-children';
+                childrenDiv.appendChild(buildTree(cat.children, currentPath));
+                list.appendChild(childrenDiv);
+            }
+        });
+
+        return list;
+    }
+
+    // =====================================================
+    //  Шаг 1: Карточка модели (Фото + Описание) + Узлы
+    // =====================================================
+    async function loadNodes(equipment, path) {
+        const crumbs = path.map((p, i) => {
+            if (i < path.length - 1) {
+                return '<a href="#" onclick="event.preventDefault()">' + p.name + '</a>';
+            }
+            return '<strong>' + p.name + '</strong>';
+        }).join(' → ');
+
+        document.getElementById('breadcrumbs').innerHTML = crumbs;
+
+        const panel = document.getElementById('rightPanel');
+        panel.innerHTML = '<p class="placeholder">Загрузка информации об оборудовании...</p>';
+
+        try {
+            // Запрашиваем с защитой от кэширования браузером (?t=... и cache: 'no-store')
+            const res = await authFetch(`/api/v1/getNodes/${equipment.id}?t=${Date.now()}`, {
+                cache: 'no-store'
+            });
+
+            if (!res.ok) {
+                panel.innerHTML = '<p class="placeholder">Ошибка: ' + res.status + '</p>';
+                return;
+            }
+
+            const nodes = await res.json();
+
+            // Выводим в консоль браузера (F12) порядок, который реально пришёл
+            console.log('Порядок от сервера:', nodes.map(n => n.nodeName));
+
+            window.currentEquipment = { item: equipment, path: path };
+
+            // Фото оборудования из ОТДЕЛЬНОЙ папки /images/equipment/
+            const imageHtml = equipment.image
+                ? `<img src="/images/equipment/${escapeHtml(equipment.image)}" alt="${escapeHtml(equipment.name)}">`
+                : `<div class="equipment-no-img"><span>📦</span>Фото оборудования не добавлено</div>`;
+
+            // Описание модели
+            const descHtml = equipment.description
+                ? `<div class="equipment-hero-desc">${escapeHtml(equipment.description)}</div>`
+                : `<div class="equipment-hero-desc" style="color: #94a3b8; font-style: italic;">
+                     Официальные схемы и деталировки для модели «${escapeHtml(equipment.name)}». Выберите интересующий узел ниже для перехода к подбору запчастей.
+                   </div>`;
+
+            // Карточки узлов
+            const nodesGridHtml = (nodes && nodes.length > 0)
+                ? `<div class="cards-grid">` +
+                nodes.map(node => `
+                        <div class="card" onclick="showParts(${node.nodeId})">
+                            <h4>${escapeHtml(node.nodeName)}</h4>
+                            <p>Перейти к запчастям →</p>
+                        </div>
+                    `).join('') +
+                `</div>`
+                : `<p class="placeholder" style="margin-top: 15px;">Деталировки и узлы для этой модели пока не добавлены</p>`;
+
+            panel.innerHTML = `
+                <!-- Карточка оборудования (Фото + Описание) -->
+                <div class="equipment-hero">
+                    <div class="equipment-hero-img-wrap">
+                        ${imageHtml}
+                    </div>
+                    <div class="equipment-hero-info">
+                        <h3>${escapeHtml(equipment.name)}</h3>
+                        ${descHtml}
+                    </div>
+                </div>
+
+                <!-- Блок узлов и схем -->
+                <div class="nodes-section-title">
+                    ⚙️ Сборочные узлы и деталировки ${(nodes && nodes.length > 0) ? `(${nodes.length})` : ''}
+                </div>
+                ${nodesGridHtml}
+            `;
+
+        } catch (err) {
+            panel.innerHTML = '<p class="placeholder">Ошибка: ' + err.message + '</p>';
+        }
+    }
+    // =====================================================
+    //  Шаг 2: Картинка + таблица запчастей конкретного узла
+    // =====================================================
+    async function showParts(nodeId) {
+        const equip = window.currentEquipment;
+        const panel = document.getElementById('rightPanel');
+        panel.innerHTML = '<p class="placeholder">Загрузка запчастей...</p>';
+
+        try {
+            const res = await authFetch('/api/v1/getNodeParts/' + nodeId);
+
+            if (!res.ok) {
+                panel.innerHTML = '<p class="placeholder">Ошибка: ' + res.status + '</p>';
+                return;
+            }
+
+            const node = await res.json();
+
+            if (node.partList && node.partList.length > 0) {
+                node.partList.sort((a, b) => (a.numberOnScheme ?? 0) - (b.numberOnScheme ?? 0));
+            }
+
+            const equipCrumbs = equip.path.map(p =>
+                '<a href="#" onclick="event.preventDefault()">' + p.name + '</a>'
+            ).join(' → ');
+
+            document.getElementById('breadcrumbs').innerHTML =
+                equipCrumbs +
+                ' → <a href="#" onclick="backToNodes()">' + equip.item.name + '</a>' +
+                ' → <strong>' + node.nodeName + '</strong>';
+
+            panel.innerHTML = `
+                <button class="back-btn" onclick="backToNodes()">← Назад к оборудованию</button>
+
+                ${node.nodeImage ? `
+                    <div class="node-image">
+                        <img src="/images/${node.nodeImage}" alt="${node.nodeName}">
+                    </div>
+                ` : ''}
+
+                <div class="node-section">
+                    <div class="node-header">${node.nodeName}</div>
+                    <table class="parts-table">
+                        <thead>
+                            <tr>
+                                <th style="text-align: center; width: 80px;">№ на схеме</th>
+                                <th>Артикул</th>
+                                <th>Наименование</th>
+                                <th>Цена</th>
+                                <th style="text-align: center; width: 70px;">В корзину</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${node.partList && node.partList.length > 0 ? node.partList.map(part => `
+                                <tr>
+                                    <td class="scheme-number">${part.numberOnScheme ?? '—'}</td>
+                                    <td class="article">${part.article}</td>
+                                    <td>
+                                        <span>${escapeHtml(part.name)}</span>
+                                        ${part.stockStatus === 'ON_REQUEST' ? `
+                                            <span class="stock-badge-on-request" title="Наличие и сроки поставки уточняются при заказе">
+                                                ⏳ Уточнить наличие
+                                            </span>
+                                        ` : ''}
+                                    </td>
+                                    <td class="price">${part.price} ₽</td>
+                                    <td style="text-align: center;">
+                                        <button class="add-to-cart-btn" title="Добавить в корзину" onclick="addToCart(${part.id}, this)">+</button>
+                                    </td>
+                                </tr>
+                            `).join('') : `
+                                <tr>
+                                    <td colspan="5" style="text-align: center; color: #999;">В этом узле нет запчастей</td>
+                                </tr>
+                            `}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+        } catch (err) {
+            panel.innerHTML = '<p class="placeholder">Ошибка: ' + err.message + '</p>';
+        }
+    }
+
+    function backToNodes() {
+        const equip = window.currentEquipment;
+        loadNodes(equip.item, equip.path);
+    }
+
+    async function logout() {
+        try {
+            // Отправляем POST на стандартный эндпоинт Spring Security
+            await authFetch('/logout', {
+                method: 'POST'
+            });
+        } catch (e) {
+            console.error('Ошибка при выходе:', e);
+        } finally {
+            // Очищаем клиентские данные
+            localStorage.removeItem('user');
+
+            // Перенаправляем на страницу входа (можно с флагом ?logout, чтобы показать сообщение)
+            window.location.href = '/login.html?logout';
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+</script>
+
+</body>
+</html>

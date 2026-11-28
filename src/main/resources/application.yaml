@@ -1,0 +1,37 @@
+spring:
+  datasource:
+    url: jdbc:postgresql://localhost:5432/service_database
+    username: postgres
+    password: admin
+    driver-class-name: org.postgresql.Driver
+  jpa:
+    properties.hibernate:
+      show_sql: true
+      format_sql: true
+      hbm2ddl.auto: validate
+
+  servlet:
+    multipart:
+      max-file-size: 15MB
+      max-request-size: 100MB
+
+app:
+  storage:
+    warranty-archives-path: C:\Users\Rich\Desktop\service_program_on_spring\archive
+    documents-dir: C:/Users/Rich/Desktop/service_program_on_spring/documents/uploads/documents/
+  image:
+    bucket: C:\Users\Rich\IdeaProjects\service_program_on_spring\images
+    details:
+      bucket: C:\Users\Rich\Desktop\service_program_on_spring\images\details
+    equipment:
+      bucket: C:\Users\Rich\Desktop\service_program_on_spring\images\equipment
+
+
+logging:
+  level:
+    org:
+      #Бросать в лог все что происходит со спринг-секьюрити
+      springframework:
+        security: TRACE
+server:
+  port: 8081

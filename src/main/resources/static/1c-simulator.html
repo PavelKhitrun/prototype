@@ -1,0 +1,1640 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Эмулятор 1С:Предприятие | Обмен заказами, актами и запчастями</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
+            margin: 0;
+            background: #f1f5f9;
+            color: #1e293b;
+            padding: 20px 24px;
+        }
+
+        .header {
+            background: #fff;
+            padding: 14px 20px;
+            border-radius: 8px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            border: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+        }
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .logo-1c {
+            background: #dc2626;
+            color: #facc15;
+            font-weight: 900;
+            font-size: 18px;
+            padding: 4px 10px;
+            border-radius: 4px;
+            letter-spacing: 1px;
+        }
+        .header h2 { margin: 0; font-size: 17px; }
+
+        /* Вкладки режимов */
+        .tabs-nav {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 14px;
+        }
+        .tab-btn {
+            background: #e2e8f0;
+            color: #475569;
+            border: none;
+            padding: 9px 18px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .tab-btn.active {
+            background: #2563eb;
+            color: white;
+            box-shadow: 0 2px 4px rgba(37,99,235,0.25);
+        }
+
+        /* Панель настроек API */
+        .config-bar {
+            background: #fff;
+            padding: 10px 16px;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            margin-bottom: 16px;
+            display: flex;
+            gap: 16px;
+            align-items: center;
+            font-size: 13px;
+        }
+        .config-bar input {
+            padding: 5px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-family: monospace;
+            font-size: 13px;
+        }
+
+        /* Сетка на 2 колонки */
+        .grid {
+            display: grid;
+            grid-template-columns: 1.28fr 0.72fr;
+            gap: 18px;
+            height: calc(100vh - 190px);
+        }
+
+        .left-column {
+            display: flex;
+            flex-direction: column;
+            gap: 14px;
+            height: 100%;
+            overflow-y: auto;
+            padding-right: 6px;
+        }
+
+        .tab-content { display: none; }
+        .tab-content.active { display: flex; flex-direction: column; gap: 14px; }
+
+        .card {
+            background: #fff;
+            border-radius: 8px;
+            border: 1px solid #e2e8f0;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            flex-shrink: 0;
+        }
+        .card-header {
+            padding: 10px 16px;
+            border-bottom: 1px solid #e2e8f0;
+            background: #f8fafc;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .card-header h3 { margin: 0; font-size: 13.5px; font-weight: 700; color: #334155; }
+        .card-body {
+            padding: 14px 16px;
+            overflow-y: auto;
+        }
+
+        /* Кнопки действий */
+        .btn {
+            background: #2563eb;
+            color: white;
+            border: none;
+            padding: 7px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.15s;
+        }
+        .btn:hover { background: #1d4ed8; }
+        .btn-success { background: #16a34a; }
+        .btn-success:hover { background: #15803d; }
+        .btn-purple { background: #7c3aed; }
+        .btn-purple:hover { background: #6d28d9; }
+        .btn-amber { background: #d97706; }
+        .btn-amber:hover { background: #b45309; }
+        .btn-danger { background: #dc2626; }
+        .btn-danger:hover { background: #b91c1c; }
+        .btn-outline {
+            background: #f8fafc;
+            color: #334155;
+            border: 1px solid #cbd5e1;
+        }
+        .btn-outline:hover { background: #f1f5f9; }
+        .btn-sm { padding: 3px 8px; font-size: 11px; }
+        .btn:disabled { background: #94a3b8; cursor: not-allowed; }
+
+        /* Карточка элемента (заказ или акт) */
+        .item-card {
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-bottom: 10px;
+            background: #fff;
+            transition: border-color 0.15s;
+        }
+        .item-card.selected {
+            border-color: #2563eb;
+            background: #f8fafc;
+        }
+        .item-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 6px;
+        }
+        .badge {
+            font-size: 11px;
+            font-weight: bold;
+            padding: 2px 7px;
+            border-radius: 10px;
+            text-transform: uppercase;
+        }
+        .badge-paid { background: #dbeafe; color: #1e40af; }
+        .badge-warranty { background: #fef3c7; color: #b45309; }
+        .badge-act { background: #e0e7ff; color: #4338ca; }
+        .badge-stock { background: #fee2e2; color: #991b1b; }
+        .badge-available { background: #dcfce7; color: #166534; }
+
+        /* Сетки форм */
+        .form-grid-shipping {
+            display: grid;
+            grid-template-columns: 85px 1.2fr 1.2fr 125px auto;
+            gap: 8px;
+            align-items: end;
+        }
+        .form-grid-cost {
+            display: grid;
+            grid-template-columns: 90px 1fr auto;
+            gap: 12px;
+            align-items: end;
+        }
+        .form-grid-rejection {
+            display: grid;
+            grid-template-columns: 90px 1.2fr 1fr auto;
+            gap: 10px;
+            align-items: end;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+        .form-group label {
+            font-size: 11px;
+            font-weight: 600;
+            color: #475569;
+        }
+        .form-group input, .form-group select, .form-group textarea {
+            padding: 6px 8px;
+            border: 1px solid #cbd5e1;
+            border-radius: 5px;
+            font-size: 12.5px;
+        }
+
+        /* Таблица для запчастей */
+        .parts-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 12px;
+            margin-bottom: 12px;
+        }
+        .parts-table th, .parts-table td {
+            border: 1px solid #cbd5e1;
+            padding: 6px 8px;
+            text-align: left;
+        }
+        .parts-table th {
+            background: #f1f5f9;
+            color: #475569;
+            font-weight: 700;
+        }
+
+        /* Терминал логов */
+        .log-console {
+            background: #0f172a;
+            color: #38bdf8;
+            font-family: "Consolas", monospace;
+            font-size: 12px;
+            line-height: 1.5;
+            padding: 14px;
+            border-radius: 6px;
+            height: 100%;
+            overflow-y: auto;
+            white-space: pre-wrap;
+        }
+        .log-time { color: #64748b; }
+        .log-success { color: #4ade80; font-weight: bold; }
+        .log-warn { color: #facc15; }
+        .log-err { color: #f87171; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="header">
+    <div class="header-title">
+        <span class="logo-1c">1С</span>
+        <div>
+            <h2>Симулятор регламентного обмена 1С:Предприятие 8.3</h2>
+            <div style="font-size: 12px; color: #64748b;">Эмуляция экспорта заказов, согласования, отгрузки, актов СЦ, запчастей и контрагентов</div>
+        </div>
+    </div>
+    <div id="autoButtonsContainer">
+        <button class="btn" id="btnAutoOrders" onclick="runFullCycleAutoOrders()">🚀 Авто-цикл заказов</button>
+        <button class="btn btn-purple" id="btnAutoActs" style="display: none;" onclick="runFullCycleAutoActs()">🚀 Авто-цикл актов СЦ</button>
+        <button class="btn btn-success" id="btnAutoParts" style="display: none;" onclick="sendPartsBatch()">🚀 Выгрузить пакет запчастей</button>
+        <button class="btn btn-purple" id="btnAutoClients" style="display: none;" onclick="runFullCycleAutoClients()">🚀 Авто-цикл контрагентов (GET + ACK)</button>
+    </div>
+</div>
+
+<!-- Переключатель вкладок -->
+<div class="tabs-nav">
+    <button class="tab-btn active" onclick="switchTab('ordersTab', this)">📦 1. Обмен заказами (/orders/**)</button>
+    <button class="tab-btn" onclick="switchTab('actsTab', this)">📑 2. Акты сервисных центров (/acts/**)</button>
+    <button class="tab-btn" onclick="switchTab('partsTab', this)">⚙️ 3. Запчасти и остатки (/parts/batch)</button>
+    <button class="tab-btn" onclick="switchTab('clientsTab', this)">👤 4. Контрагенты (/clients)</button>
+</div>
+
+<div class="config-bar">
+    <div>
+        <label>URL бэкенда: </label>
+        <input type="text" id="apiUrl" value="/api/1c" style="width: 140px;">
+    </div>
+    <div>
+        <label>Заголовок X-API-KEY: </label>
+        <input type="text" id="apiKey" value="super-secret-key-1c-2026" style="width: 220px;">
+    </div>
+    <div style="color: #64748b; font-size: 12px;">
+        💡 Все запросы авторизуются единым ключом интеграции
+    </div>
+</div>
+
+<div class="grid">
+    <!-- Левая колонка -->
+    <div class="left-column">
+
+        <!-- ======================================================== -->
+        <!-- ВКЛАДКА 1: ЗАКАЗЫ -->
+        <!-- ======================================================== -->
+        <div id="ordersTab" class="tab-content active">
+
+            <!-- Карточка: Получение новых заказов -->
+            <div class="card" style="min-height: 200px;">
+                <div class="card-header">
+                    <h3>📦 1. Полученные новые заказы (GET /orders/new)</h3>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn" onclick="fetchNewOrders()">📥 Запросить новые (GET)</button>
+                        <button class="btn btn-success" id="btnAckOrders" disabled onclick="sendAcknowledgmentOrders()">✅ Подтвердить приём (POST ack)</button>
+                    </div>
+                </div>
+                <div class="card-body" id="ordersContainer">
+                    <p style="text-align: center; color: #94a3b8; margin-top: 30px;">
+                        Нажмите <b>«Запросить новые»</b>, чтобы получить заказы со статусом NEW
+                    </p>
+                </div>
+            </div>
+
+            <!-- Карточка: Оценка стоимости гарантийного ремонта -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>🛠️ 2. Оценка гарантии: Сумма ремонта (POST /orders/{orderId}/repair-cost)</h3>
+                    <span style="font-size: 11px; color: #64748b;">Согласование суммы по гарантии</span>
+                </div>
+                <div class="card-body">
+                    <form id="costForm" onsubmit="submitRepairCost(event)">
+                        <div class="form-grid-cost">
+                            <div class="form-group">
+                                <label>ID Заказа:</label>
+                                <input type="number" id="costOrderId" placeholder="Напр. 5" required min="1">
+                            </div>
+                            <div class="form-group">
+                                <label>
+                                    Сумма работы (руб.):
+                                    <span style="font-size: 10px; color: #64748b;">
+                                        <a href="javascript:void(0)" onclick="setCostValue(1500)" style="color:#2563eb;">1500</a> |
+                                        <a href="javascript:void(0)" onclick="setCostValue(2500)" style="color:#2563eb;">2500</a> |
+                                        <a href="javascript:void(0)" onclick="setCostValue(3500)" style="color:#2563eb;">3500</a>
+                                    </span>
+                                </label>
+                                <input type="number" step="0.01" id="repairCostValue" placeholder="Напр. 2500.00" required>
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-amber" style="height: 33px;">
+                                    🛠️ Утвердить сумму ремонта
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Карточка: Отказ в гарантии (Multipart) -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>❌ 3. Отказ в гарантии (POST /orders/{orderId}/warranty-rejection)</h3>
+                    <span style="font-size: 11px; color: #64748b;">Файл и сумма диагностики опциональны</span>
+                </div>
+                <div class="card-body">
+                    <form id="rejectionForm" onsubmit="submitWarrantyRejection(event)">
+                        <div class="form-grid-rejection">
+                            <div class="form-group">
+                                <label>ID Заказа:</label>
+                                <input type="number" id="rejectOrderId" placeholder="Напр. 5" required min="1">
+                            </div>
+                            <div class="form-group">
+                                <label>
+                                    Файл акта (PDF/скан):
+                                    <span style="font-size: 10px;">
+                                        <a href="javascript:void(0)" onclick="attachMockActFile()" style="color:#2563eb;">[тест. файл]</a> |
+                                        <a href="javascript:void(0)" onclick="clearRejectFile()" style="color:#64748b;">[очистить]</a>
+                                    </span>
+                                </label>
+                                <input type="file" id="rejectFileInput" accept=".pdf,.png,.jpg,.jpeg,.doc,.docx,.txt" style="font-size: 11px;">
+                            </div>
+                            <div class="form-group">
+                                <label>
+                                    Диагностика (руб.):
+                                    <span style="font-size: 10px; color: #64748b;">
+                                        <a href="javascript:void(0)" onclick="setDiagnosticCost(0)" style="color:#2563eb;">0</a> |
+                                        <a href="javascript:void(0)" onclick="setDiagnosticCost(1000)" style="color:#2563eb;">1000</a> |
+                                        <a href="javascript:void(0)" onclick="setDiagnosticCost(1500)" style="color:#2563eb;">1500</a>
+                                    </span>
+                                </label>
+                                <input type="number" step="0.01" id="rejectCostValue" placeholder="Необязательно">
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-danger" style="height: 33px;">
+                                    ❌ Оформить отказ
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Карточка: Отгрузка и трек-номер -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>🚚 4. Отгрузка заказа из 1С (POST /orders/{orderId}/shipping)</h3>
+                    <span style="font-size: 11px; color: #64748b;">Присвоение трек-номера и перевод в SHIPPED</span>
+                </div>
+                <div class="card-body">
+                    <form id="shippingForm" onsubmit="submitShippingInfo(event)">
+                        <div class="form-grid-shipping">
+                            <div class="form-group">
+                                <label>ID Заказа:</label>
+                                <input type="number" id="shipOrderId" placeholder="Напр. 1" required min="1">
+                            </div>
+                            <div class="form-group">
+                                <label>ТК:</label>
+                                <select id="shipCompany" required>
+                                    <option value="СДЭК">СДЭК</option>
+                                    <option value="Деловые Линии">Деловые Линии</option>
+                                    <option value="ПЭК">ПЭК</option>
+                                    <option value="Энергия">Энергия</option>
+                                    <option value="Почта России">Почта России</option>
+                                </select>
+                            </div>
+                            <div class="form-group">
+                                <label>
+                                    Трек-номер:
+                                    <a href="javascript:void(0)" onclick="generateSampleTrack()" style="font-size: 10px; color: #2563eb; text-decoration: none;">[рандом]</a>
+                                </label>
+                                <input type="text" id="shipTrackNumber" placeholder="Напр. 1548923011" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Дата отправки:</label>
+                                <input type="date" id="shipDate" required>
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-purple" style="height: 33px;">
+                                    🚚 Отправить трек
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- ВКЛАДКА 2: АКТЫ СЕРВИСНЫХ ЦЕНТРОВ -->
+        <!-- ======================================================== -->
+        <div id="actsTab" class="tab-content">
+            <!-- Карточка: Согласование суммы по акту СЦ -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>💰 Согласование акта СЦ (POST /acts/{actId}/approve)</h3>
+                    <span style="font-size: 11px; color: #64748b;">Утверждение суммы к выплате и комментарий</span>
+                </div>
+                <div class="card-body">
+                    <form id="approveActForm" onsubmit="submitApproveAct(event)">
+                        <div style="display: grid; grid-template-columns: 90px 140px 1fr auto; gap: 10px; align-items: end;">
+                            <div class="form-group">
+                                <label>ID Акта:</label>
+                                <input type="number" id="approveActId" placeholder="Напр. 1" required min="1">
+                            </div>
+                            <div class="form-group">
+                                <label>Сумма к выплате:</label>
+                                <input type="number" step="0.01" id="approveActAmount" placeholder="Напр. 1000.00" required>
+                            </div>
+                            <div class="form-group">
+                                <label>Комментарий 1С (необязательно):</label>
+                                <input type="text" id="approveActComment" placeholder="Напр. Согласовано без замечаний">
+                            </div>
+                            <div>
+                                <button type="submit" class="btn btn-success" style="height: 33px;">
+                                    💰 Утвердить сумму
+                                </button>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Карточка: Получение новых актов СЦ -->
+            <div class="card" style="min-height: 250px;">
+                <div class="card-header">
+                    <h3>📑 Полученные акты СЦ со статусом CREATED (GET /acts/new)</h3>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn btn-purple" onclick="fetchNewActs()">📥 1. Запросить акты (GET)</button>
+                        <button class="btn btn-success" id="btnAckActs" disabled onclick="sendAcknowledgmentActs()">✅ 2. Подтвердить приём (POST ack)</button>
+                    </div>
+                </div>
+                <div class="card-body" id="actsContainer">
+                    <p style="text-align: center; color: #94a3b8; margin-top: 40px;">
+                        Нажмите <b>«Запросить акты»</b>, чтобы получить сформированные СЦ акты в статусе CREATED
+                    </p>
+                </div>
+            </div>
+
+            <!-- Информационный блок -->
+            <div class="card" style="background: #f8fafc;">
+                <div class="card-body" style="font-size: 12.5px; color: #475569; line-height: 1.6;">
+                    <b>💡 Как работает регламентное задание 1С по актам:</b>
+                    <ol style="margin: 6px 0 0 18px; padding: 0;">
+                        <li>1С запрашивает <code>GET /api/1c/acts/new</code> и получает список актов со статусом <code>CREATED</code>.</li>
+                        <li>1С создаёт у себя документ <i>«Отчёт сервисного центра»</i> со списком прикреплённых рекламаций.</li>
+                        <li>После успешной записи 1С отправляет массив ID на <code>POST /api/1c/acts/ack</code>.</li>
+                        <li>Бэкенд переводит принятые акты в статус <code>ACCEPT_TO_REVIEW</code> («Отправлен на согласование»).</li>
+                    </ol>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- ВКЛАДКА 3: ЗАПЧАСТИ И ОСТАТКИ -->
+        <!-- ======================================================== -->
+        <div id="partsTab" class="tab-content">
+
+            <!-- Карточка: Выгрузка пакета запчастей -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>⚙️ Пакетная выгрузка каталога и цен (POST /parts/batch)</h3>
+                    <span style="font-size: 11px; color: #64748b;">Синхронизация запчастей и остатков по артикулу</span>
+                </div>
+                <div class="card-body">
+                    <!-- Шаблоны и быстрые действия -->
+                    <div style="margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                        <span style="font-size: 12px; font-weight: 600; color: #475569;">Готовые примеры пакетов:</span>
+                        <button class="btn btn-outline btn-sm" onclick="loadSamplePartsPreset('mixed')">📦 Пример 1: Новая + Изм. цены + Под заказ</button>
+                        <button class="btn btn-outline btn-sm" onclick="loadSamplePartsPreset('stock_update')">🔄 Пример 2: Снятие "Под заказ" (stockStatus: null)</button>
+                        <button class="btn btn-outline btn-sm" onclick="loadSamplePartsPreset('new_parts')">✨ Пример 3: Новые поступления</button>
+                    </div>
+
+                    <div class="form-group" style="margin-bottom: 12px;">
+                        <label for="partsJsonPayload">
+                            <b>JSON-пакет для отправки (List&lt;PartFromOneCDto&gt;):</b>
+                            <span style="font-size: 11px; color: #64748b; font-weight: normal; margin-left: 8px;">
+                                Поля: <code>article</code> (String), <code>name</code> (String), <code>price</code> (Number), <code>stockStatus</code> (null | "ON_REQUEST")
+                            </span>
+                        </label>
+                        <textarea id="partsJsonPayload" rows="12" style="font-family: Consolas, monospace; font-size: 12px; width: 100%;" placeholder="Вставьте или выберите шаблон JSON..."></textarea>
+                    </div>
+
+                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                        <div style="display: flex; gap: 8px;">
+                            <button class="btn btn-success" onclick="sendPartsBatch()">
+                                🚀 Отправить пакет в БД (POST /parts/batch)
+                            </button>
+                            <button class="btn btn-outline" onclick="formatPartsJson()">
+                                ✨ Форматировать JSON
+                            </button>
+                        </div>
+                        <button class="btn btn-outline btn-sm" onclick="clearPartsJson()">
+                            Очистить
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Информационный блок: Логика обновления -->
+            <div class="card" style="background: #f8fafc;">
+                <div class="card-body" style="font-size: 12.5px; color: #475569; line-height: 1.6;">
+                    <b>💡 Логика обработки пакета на бэкенде:</b>
+                    <ul style="margin: 6px 0 0 18px; padding: 0;">
+                        <li><b>Идентификация:</b> поиск в таблице <code>part_list</code> выполняется только по <code>article</code> (натуральный артикул 1С).</li>
+                        <li><b>Новая запчасть:</b> если артикула нет в базе, запись создаётся со статусом и ценой.</li>
+                        <li><b>Существующая:</b> сравниваются <code>name</code>, <code>price</code> (через <code>BigDecimal.compareTo</code>) и <code>stockStatus</code> (через <code>Objects.equals</code>). Запись обновляется <b>только</b> при наличии реальных отличий.</li>
+                        <li><b>Оптимизация:</b> метод выполняет один SQL-запрос <code>findByArticleIn(...)</code> и одно пакетное сохранение <code>saveAll(...)</code> для изменённых строк, не нагружая БД.</li>
+                    </ul>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- ======================================================== -->
+        <!-- ВКЛАДКА 4: КОНТРАГЕНТЫ И РЕГИСТРАЦИЯ -->
+        <!-- ======================================================== -->
+        <div id="clientsTab" class="tab-content">
+
+            <!-- Карточка 1: Запрос клиентов с портала -->
+            <div class="card" style="min-height: 220px;">
+                <div class="card-header">
+                    <h3>📥 1. Контрагенты, заведённые на портале вручную (GET /clients/new)</h3>
+                    <div style="display: flex; gap: 8px;">
+                        <button class="btn btn-purple" onclick="fetchNewClients()">📥 1. Запросить (GET)</button>
+                        <button class="btn btn-success" id="btnAckClients" disabled onclick="sendAcknowledgmentClients()">✅ 2. Присвоить GUID (POST ack)</button>
+                    </div>
+                </div>
+                <div class="card-body" id="clientsContainer">
+                    <p style="text-align: center; color: #94a3b8; margin-top: 30px;">
+                        Нажмите <b>«Запросить (GET)»</b>, чтобы получить контрагентов, созданных администратором без 1C GUID
+                    </p>
+                </div>
+            </div>
+
+            <!-- Карточка 2: Регистрация нового СЦ из 1С -->
+            <div class="card">
+                <div class="card-header">
+                    <h3>👤 2. Регистрация и открытие доступа СЦ из 1С (POST /clients)</h3>
+                    <span style="font-size: 11px; color: #64748b;">Выгрузка реквизитов партнера и получение пароля</span>
+                </div>
+                <div class="card-body">
+                    <!-- Быстрые пресеты -->
+                    <div style="margin-bottom: 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center;">
+                        <span style="font-size: 12px; font-weight: 600; color: #475569;">Заполнить тест:</span>
+                        <button class="btn btn-outline btn-sm" type="button" onclick="loadClientPreset('new')">🆕 Новый СЦ (генерация пароля)</button>
+                        <button class="btn btn-outline btn-sm" type="button" onclick="loadClientPreset('existing_inn')">🔄 Существующий ИНН (проверка склейки GUID)</button>
+                        <button class="btn btn-outline btn-sm" type="button" onclick="loadClientPreset('random')">🎲 Случайный СЦ</button>
+                    </div>
+
+                    <form id="createClientForm" onsubmit="submitCreateClient(event)">
+                        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 10px;">
+                            <div class="form-group" style="grid-column: 1 / 3;">
+                                <label>
+                                    1C GUID контрагента (oneCGuid):
+                                    <a href="javascript:void(0)" onclick="generateClientGuid()" style="font-size: 10px; color: #2563eb; text-decoration: none;">[новый GUID]</a>
+                                </label>
+                                <input type="text" id="clientOneCGuid" placeholder="Напр. ae5b7384-ac70-4fee-bf35-3cc0d607b815" required style="font-family: monospace;">
+                            </div>
+
+                            <div class="form-group" style="grid-column: 1 / 3;">
+                                <label>Наименование организации (name):</label>
+                                <input type="text" id="clientName" placeholder='Напр. ООО "Сервисный Центр Лидер"' required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>ИНН (inn):</label>
+                                <input type="text" id="clientInn" placeholder="5034944990" required>
+                            </div>
+
+                            <div class="form-group">
+                                <label>КПП (kpp):</label>
+                                <input type="text" id="clientKpp" placeholder="145524874">
+                            </div>
+
+                            <div class="form-group" style="grid-column: 1 / 3;">
+                                <label>Юридический адрес (legalAddress):</label>
+                                <input type="text" id="clientLegalAddress" placeholder="350289, г. Краснодар, ул. Березовая, 37, оф. 69">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Телефон (phone):</label>
+                                <input type="text" id="clientPhone" placeholder="+79003334455">
+                            </div>
+
+                            <div class="form-group">
+                                <label>Email / Логин (email):</label>
+                                <input type="email" id="clientEmail" placeholder="alex.kuznetsov@example.com" required>
+                            </div>
+                        </div>
+
+                        <div style="display: flex; gap: 8px; align-items: center; margin-top: 14px;">
+                            <button type="submit" class="btn btn-purple">
+                                🚀 Зарегистрировать СЦ (POST /clients)
+                            </button>
+                            <button type="button" class="btn btn-outline btn-sm" onclick="clearClientForm()">
+                                Очистить
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+
+            <!-- Результат выгрузки / Карточка доступов -->
+            <div class="card" id="clientResultCard" style="display: none; border: 1.5px solid #3b82f6;">
+                <div class="card-header" style="background: #eff6ff;">
+                    <h3 style="color: #1d4ed8;">🔑 Ответ от портала: Учетные данные для входа</h3>
+                    <span id="clientStatusBadge" class="badge" style="background: #2563eb; color: white;">Новый</span>
+                </div>
+                <div class="card-body">
+                    <div style="display: grid; grid-template-columns: 140px 1fr; gap: 10px; font-size: 13px;">
+                        <div style="color: #64748b;">ID на портале:</div>
+                        <div><code id="resUserId" style="font-weight: bold; font-size: 13px;">—</code></div>
+
+                        <div style="color: #64748b;">1C GUID:</div>
+                        <div><code id="resOneCGuid" style="font-size: 12px;">—</code></div>
+
+                        <div style="color: #64748b;">Логин для входа:</div>
+                        <div><b id="resLogin" style="color: #1e293b; font-size: 13px;">—</b></div>
+
+                        <div style="color: #64748b;">Временный пароль:</div>
+                        <div id="resPasswordBox">
+                            <span id="resPassword" style="font-family: monospace; font-size: 15px; font-weight: 900; background: #dcfce7; color: #166534; padding: 2px 10px; border-radius: 4px; border: 1px solid #86efac;">—</span>
+                        </div>
+
+                        <div style="color: #64748b;">Статус операции:</div>
+                        <div id="resMessage" style="font-weight: 600; color: #334155;">—</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Информационный блок -->
+            <div class="card" style="background: #f8fafc;">
+                <div class="card-body" style="font-size: 12.5px; color: #475569; line-height: 1.6;">
+                    <b>💡 Как работает регистрация из 1С:</b>
+                    <ol style="margin: 6px 0 0 18px; padding: 0;">
+                        <li>1С отправляет реквизиты контрагента на <code>POST /api/1c/clients</code>.</li>
+                        <li>Если пользователя с таким <b>ИНН</b> ещё нет — портал создаёт аккаунт, генерирует временный 8-значный пароль, хеширует его BCrypt и отдаёт чистый пароль обратно в 1С.</li>
+                        <li>Если пользователь с таким ИНН уже был заведён вручную — портал связывает его с 1С (записывает <code>oneCGuid</code>), не сбрасывая действующий пароль (возвращает <code>temporaryPassword: null</code>, <code>isNewUser: false</code>).</li>
+                        <li>1С фиксирует полученный пароль у себя в карточке контрагента и передает его партнёру.</li>
+                    </ol>
+                </div>
+            </div>
+
+        </div>
+
+    </div>
+
+    <!-- Правая колонка: Логи -->
+    <div class="card" style="height: 100%;">
+        <div class="card-header">
+            <h3>📟 Журнал регистрации и сетевой обмен</h3>
+            <button class="btn" style="background: transparent; color: #64748b; padding: 2px 6px;" onclick="clearLogs()">Очистить лог</button>
+        </div>
+        <div class="card-body" style="padding: 0; height: calc(100% - 42px);">
+            <div class="log-console" id="logConsole">Журнал регистрации 1С готов к работе...</div>
+        </div>
+    </div>
+</div>
+
+<script>
+    let receivedOrders = [];
+    let receivedActs = [];
+    let receivedClients = [];
+
+    document.addEventListener("DOMContentLoaded", () => {
+        document.getElementById('shipDate').value = new Date().toISOString().split('T')[0];
+        generateSampleTrack();
+        loadSamplePartsPreset('mixed');
+        loadClientPreset('new');
+    });
+
+    // Переключение вкладок
+    function switchTab(tabId, btn) {
+        document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+        document.querySelectorAll('.tab-content').forEach(c => c.classList.remove('active'));
+
+        btn.classList.add('active');
+        document.getElementById(tabId).classList.add('active');
+
+        // Переключение верхних кнопок авто-цикла
+        const btnAutoOrders = document.getElementById('btnAutoOrders');
+        const btnAutoActs = document.getElementById('btnAutoActs');
+        const btnAutoParts = document.getElementById('btnAutoParts');
+        const btnAutoClients = document.getElementById('btnAutoClients');
+
+        btnAutoOrders.style.display = (tabId === 'ordersTab') ? 'inline-flex' : 'none';
+        btnAutoActs.style.display = (tabId === 'actsTab') ? 'inline-flex' : 'none';
+        btnAutoParts.style.display = (tabId === 'partsTab') ? 'inline-flex' : 'none';
+        btnAutoClients.style.display = (tabId === 'clientsTab') ? 'inline-flex' : 'none';
+    }
+
+    function generateSampleTrack() {
+        const rand = Math.floor(1000000000 + Math.random() * 9000000000);
+        document.getElementById('shipTrackNumber').value = rand.toString();
+    }
+
+    function setCostValue(val) {
+        document.getElementById('repairCostValue').value = val.toFixed(2);
+    }
+
+    function setDiagnosticCost(val) {
+        document.getElementById('rejectCostValue').value = val.toFixed(2);
+    }
+
+    function attachMockActFile() {
+        const textContent = `АКТ ТЕХНИЧЕСКОЙ ЭКСПЕРТИЗЫ №${Math.floor(1000 + Math.random() * 9000)}\n` +
+            `Дата: ${new Date().toLocaleDateString('ru-RU')}\n` +
+            `Заключение: Изделие эксплуатировалось с нарушением инструкции (попадание влаги).\n` +
+            `Случай признан негарантийным.`;
+        const blob = new Blob([textContent], { type: 'text/plain' });
+        const file = new File([blob], `akt_otkaza_${Math.floor(100 + Math.random() * 900)}.txt`, { type: 'text/plain' });
+
+        const dataTransfer = new DataTransfer();
+        dataTransfer.items.add(file);
+        document.getElementById('rejectFileInput').files = dataTransfer.files;
+
+        log(`Сгенерирован и прикреплён тестовый файл: "${file.name}"`);
+    }
+
+    function clearRejectFile() {
+        document.getElementById('rejectFileInput').value = '';
+        log(`Файл акта очищен (запрос будет отправлен без прикрепления файла).`);
+    }
+
+    function log(msg, type = 'info') {
+        const consoleEl = document.getElementById('logConsole');
+        const time = new Date().toLocaleTimeString('ru-RU');
+        let formatted = `\n<span class="log-time">[${time}]</span> `;
+
+        if (type === 'success') formatted += `<span class="log-success">✓ ${msg}</span>`;
+        else if (type === 'warn') formatted += `<span class="log-warn">⚠ ${msg}</span>`;
+        else if (type === 'err') formatted += `<span class="log-err">✕ ${msg}</span>`;
+        else formatted += msg;
+
+        consoleEl.innerHTML += formatted;
+        consoleEl.scrollTop = consoleEl.scrollHeight;
+    }
+
+    function clearLogs() {
+        document.getElementById('logConsole').innerHTML = 'Лог очищен...';
+    }
+
+    // ==========================================
+    // РАЗДЕЛ 1: ЗАКАЗЫ (GET /orders/new & POST /orders/ack)
+    // ==========================================
+    async function fetchNewOrders() {
+        const url = document.getElementById('apiUrl').value + '/orders/new';
+        const apiKey = document.getElementById('apiKey').value;
+
+        log(`\n======================================================`);
+        log(`1С: Запрос новых заказов...`);
+        log(`HTTP Запрос: GET ${url}`);
+
+        try {
+            const res = await fetch(url, { headers: { 'X-API-KEY': apiKey } });
+            if (!res.ok) {
+                log(`Ошибка сервера! Статус HTTP: ${res.status} ${res.statusText}`, 'err');
+                return;
+            }
+            receivedOrders = await res.json();
+            log(`Ответ получен! Найдено новых заказов: ${receivedOrders.length} шт.`, 'success');
+            renderOrders(receivedOrders);
+            document.getElementById('btnAckOrders').disabled = (receivedOrders.length === 0);
+        } catch (err) {
+            log(`Сетевая ошибка: ${err.message}. Проверьте бэкенд!`, 'err');
+        }
+    }
+
+    function renderOrders(orders) {
+        const container = document.getElementById('ordersContainer');
+        if (!orders || orders.length === 0) {
+            container.innerHTML = `
+                <div style="text-align: center; color: #16a34a; margin-top: 30px;">
+                    <h4 style="margin: 0 0 6px 0;">🎉 Новых заказов нет!</h4>
+                    <p style="color: #64748b; font-size: 12px; margin: 0;">Все заказы уже загружены в 1С или обработаны.</p>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = orders.map(o => {
+            const isWarranty = o.orderType === 'WARRANTY';
+            const badgeClass = isWarranty ? 'badge-warranty' : 'badge-paid';
+            const badgeText = isWarranty ? '🛡️ Гарантия' : '💳 Платный';
+
+            return `
+                <div class="item-card selected" id="card-${o.orderId}">
+                    <div class="item-top">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: bold;">
+                            <input type="checkbox" checked onchange="toggleItemSelection('card-${o.orderId}', this.checked)">
+                            Заказ #${o.orderId}
+                            <span style="font-size: 11px; color: #64748b; font-weight: normal;">от ${o.orderDate}</span>
+                        </label>
+                        <div style="display: flex; gap: 6px; align-items: center;">
+                            <span class="badge ${badgeClass}">${badgeText}</span>
+                            ${isWarranty ? `
+                                <button class="btn btn-sm btn-amber" onclick="prefillCost(${o.orderId})">🛠️ Оценить</button>
+                                <button class="btn btn-sm btn-danger" onclick="prefillRejection(${o.orderId})">❌ Отказ</button>
+                            ` : ''}
+                            <button class="btn btn-sm btn-purple" onclick="prefillShipping(${o.orderId})">🚚 Отгрузить</button>
+                        </div>
+                    </div>
+                    <div style="font-size: 12px; margin: 4px 0; color: #334155;">
+                        <b>Контрагент:</b> ${escapeHtml(o.clientName)} (ИНН: <code>${o.clientInn}</code>)
+                    </div>
+                    <div style="font-size: 11px; color: #64748b;">Позиций: ${o.items ? o.items.length : 0} шт.</div>
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function sendAcknowledgmentOrders() {
+        const url = document.getElementById('apiUrl').value + '/orders/ack';
+        const apiKey = document.getElementById('apiKey').value;
+
+        const selectedIds = [];
+        receivedOrders.forEach(o => {
+            const chk = document.querySelector(`#card-${o.orderId} input[type="checkbox"]`);
+            if (chk && chk.checked) selectedIds.push(o.orderId);
+        });
+
+        if (selectedIds.length === 0) {
+            alert('Выберите хотя бы один заказ!');
+            return;
+        }
+
+        log(`\n1С: Подтверждение приёма заказов: [${selectedIds.join(', ')}]`);
+        log(`POST ${url} -> ${JSON.stringify(selectedIds)}`);
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-API-KEY': apiKey },
+                body: JSON.stringify(selectedIds)
+            });
+            if (res.status === 204 || res.ok) {
+                log(`Заказы подтверждены! Статус переведён в UNDER_REVIEW.`, 'success');
+                setTimeout(() => fetchNewOrders(), 1000);
+            } else {
+                log(`Ошибка подтверждения! Код HTTP: ${res.status}`, 'err');
+            }
+        } catch (err) {
+            log(`Ошибка: ${err.message}`, 'err');
+        }
+    }
+
+    // ==========================================
+    // РАЗДЕЛ 2: АКТЫ СЦ (GET /acts/new & POST /acts/ack)
+    // ==========================================
+    async function fetchNewActs() {
+        const url = document.getElementById('apiUrl').value + '/acts/new';
+        const apiKey = document.getElementById('apiKey').value;
+
+        log(`\n======================================================`);
+        log(`1С: Запуск регламентного задания "Синхронизация актов СЦ"...`);
+        log(`HTTP Запрос: GET ${url}`);
+        log(`Заголовок: X-API-KEY = ${apiKey}`);
+
+        try {
+            const res = await fetch(url, { headers: { 'X-API-KEY': apiKey } });
+            if (!res.ok) {
+                log(`Ошибка сервера при запросе актов! Код: ${res.status} ${res.statusText}`, 'err');
+                return;
+            }
+            receivedActs = await res.json();
+            log(`Ответ получен! Найдено новых актов СЦ (CREATED): ${receivedActs.length} шт.`, 'success');
+            renderActs(receivedActs);
+            document.getElementById('btnAckActs').disabled = (receivedActs.length === 0);
+        } catch (err) {
+            log(`Сетевая ошибка при получении актов: ${err.message}`, 'err');
+        }
+    }
+
+    function renderActs(acts) {
+        const container = document.getElementById('actsContainer');
+        if (!acts || acts.length === 0) {
+            container.innerHTML = `
+                <div style="text-align: center; color: #16a34a; margin-top: 30px;">
+                    <h4 style="margin: 0 0 6px 0;">🎉 Нет новых актов СЦ!</h4>
+                    <p style="color: #64748b; font-size: 12px; margin: 0;">Все акты уже загружены в 1С и переданы на согласование.</p>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = acts.map(act => {
+            const formattedSum = act.claimedAmount ? Number(act.claimedAmount).toLocaleString('ru-RU') + ' ₽' : '0 ₽';
+            const claimsCount = act.claims ? act.claims.length : 0;
+            const formattedCreated = act.createdAt ? act.createdAt.replace('T', ' ').substring(0, 16) : '—';
+            const defaultOneCNum = `УТ-${String(act.actId).padStart(6, '0')}`;
+
+            return `
+                <div class="item-card selected" id="act-card-${act.actId}">
+                    <div class="item-top">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: bold;">
+                            <input type="checkbox" checked onchange="toggleItemSelection('act-card-${act.actId}', this.checked)">
+                            Акт #${act.actId} «${escapeHtml(act.actNumber || 'Без номера')}»
+                            <span style="font-size: 11px; color: #64748b; font-weight: normal;">от ${formattedCreated}</span>
+                        </label>
+                        <div style="display: flex; gap: 8px; align-items: center;">
+                            <span class="badge badge-act">Заявлено: ${formattedSum}</span>
+                            <button class="btn btn-sm btn-success" onclick="prefillApproveAct(${act.actId}, ${act.claimedAmount || 0})" title="Согласовать сумму к выплате">
+                                💰 Согласовать
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Поле с номером/GUID из 1С -->
+                    <div style="margin: 6px 0; display: flex; align-items: center; gap: 8px; font-size: 11.5px; background: #eef2ff; border: 1px solid #c7d2fe; border-radius: 4px; padding: 4px 8px;">
+                        <label for="onec-id-${act.actId}"><b>📄 Присвоенный номер в 1С (external1cId):</b></label>
+                        <input type="text" id="onec-id-${act.actId}" value="${defaultOneCNum}"
+                               style="width: 130px; padding: 2px 6px; font-family: monospace; font-size: 11.5px; border: 1px solid #94a3b8; border-radius: 3px;">
+                    </div>
+
+                    <div style="font-size: 12px; margin: 5px 0; color: #334155;">
+                        <b>Сервисный центр:</b> ${escapeHtml(act.clientName || 'Не указан')}
+                        (ИНН: <code>${act.clientInn || '—'}</code>${act.clientKpp ? ' / КПП: ' + act.clientKpp : ''})
+                        ${act.clientPhone ? ` | 📞 ${escapeHtml(act.clientPhone)}` : ''}
+                    </div>
+
+                    <div style="font-size: 11.5px; color: #475569; margin: 4px 0;">
+                        📅 <b>Период акта:</b> с ${act.dateFrom || '—'} по ${act.dateTo || '—'}
+                        | <b>Рекламаций:</b> ${claimsCount} шт.
+                    </div>
+
+                    ${claimsCount > 0 ? `
+                        <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 6px; padding: 8px 12px; margin-top: 8px; font-size: 11.5px; color: #334155;">
+                            <div style="font-weight: 700; color: #1e293b; margin-bottom: 6px;">📋 Включенные рекламации / заказ-наряды:</div>
+                            ${act.claims.map((c, idx) => `
+                                <div style="padding: 6px 0; ${idx < claimsCount - 1 ? 'border-bottom: 1px dashed #cbd5e1;' : ''}">
+                                    <div style="display: flex; justify-content: space-between; align-items: center;">
+                                        <span>
+                                            <b>Заказ #${c.orderId}</b>
+                                            <span style="color: #64748b; font-size: 11px;">(от ${c.dateOrder ? c.dateOrder.replace('T', ' ').substring(0, 16) : '—'})</span>:
+                                            <b>${escapeHtml(c.equipmentName || 'Техника')}</b>
+                                            [С/Н: <code>${escapeHtml(c.serialNumber || '—')}</code>]
+                                        </span>
+                                        <span style="font-weight: bold; color: #16a34a;">${c.repairCost ? Number(c.repairCost).toLocaleString('ru-RU') + ' ₽' : '0 ₽'}</span>
+                                    </div>
+                                    ${c.defect ? `
+                                        <div style="color: #475569; margin-top: 3px; font-size: 11px;">
+                                            🔍 <i>${escapeHtml(c.defect)}</i>
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function sendAcknowledgmentActs() {
+        const url = document.getElementById('apiUrl').value + '/acts/ack';
+        const apiKey = document.getElementById('apiKey').value;
+
+        const ackPayload = [];
+        receivedActs.forEach(act => {
+            const chk = document.querySelector(`#act-card-${act.actId} input[type="checkbox"]`);
+            if (chk && chk.checked) {
+                const inputEl = document.getElementById(`onec-id-${act.actId}`);
+                const onecNum = inputEl ? inputEl.value.trim() : `УТ-${String(act.actId).padStart(6, '0')}`;
+                ackPayload.push({
+                    actId: act.actId,
+                    external1cId: onecNum
+                });
+            }
+        });
+
+        if (ackPayload.length === 0) {
+            alert('Выберите хотя бы один акт для подтверждения!');
+            return;
+        }
+
+        log(`\n------------------------------------------------------`);
+        log(`1С: Документы "Отчёт СЦ" проведены в 1С. Квитируем ${ackPayload.length} актов:`);
+        log(`HTTP Запрос: POST ${url}`);
+        log(`Тело запроса JSON:\n${JSON.stringify(ackPayload, null, 2)}`);
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-API-KEY': apiKey },
+                body: JSON.stringify(ackPayload)
+            });
+
+            if (res.status === 204 || res.ok) {
+                log(`Статус HTTP: ${res.status} OK. Приём актов подтверждён!`, 'success');
+                setTimeout(() => fetchNewActs(), 1000);
+            } else {
+                log(`Ошибка подтверждения актов! Код HTTP: ${res.status}`, 'err');
+            }
+        } catch (err) {
+            log(`Ошибка соединения: ${err.message}`, 'err');
+        }
+    }
+
+    // ==========================================
+    // РАЗДЕЛ 3: ЗАПЧАСТИ И ОСТАТКИ (POST /parts/batch)
+    // ==========================================
+    const partsPresets = {
+        mixed: [
+            {
+                "article": "VALVE-IN-01",
+                "name": "Клапан впускной высокого давления",
+                "price": 1450.00,
+                "stockStatus": null
+            },
+            {
+                "article": "PUMP-SEAL-22",
+                "name": "Сальник помпы резиновый 22мм",
+                "price": 320.50,
+                "stockStatus": "ON_REQUEST"
+            },
+            {
+                "article": "BELT-DRV-650",
+                "name": "Ремень привода зубчатый 650мм",
+                "price": 890.00,
+                "stockStatus": null
+            }
+        ],
+        stock_update: [
+            {
+                "article": "PUMP-SEAL-22",
+                "name": "Сальник помпы резиновый 22мм",
+                "price": 320.50,
+                "stockStatus": null
+            }
+        ],
+        new_parts: [
+            {
+                "article": "BEARING-6204",
+                "name": "Подшипник радиальный 6204-2RS",
+                "price": 450.00,
+                "stockStatus": null
+            },
+            {
+                "article": "THERMO-K-100",
+                "name": "Термостат защитный 100C",
+                "price": 1250.00,
+                "stockStatus": "ON_REQUEST"
+            }
+        ]
+    };
+
+    function loadSamplePartsPreset(type) {
+        const payload = partsPresets[type] || partsPresets.mixed;
+        document.getElementById('partsJsonPayload').value = JSON.stringify(payload, null, 2);
+        log(`Загружен шаблон запчастей: "${type}" (${payload.length} поз.)`);
+    }
+
+    function formatPartsJson() {
+        const textarea = document.getElementById('partsJsonPayload');
+        try {
+            const parsed = JSON.parse(textarea.value);
+            textarea.value = JSON.stringify(parsed, null, 2);
+            log(`JSON успешно отформатирован.`);
+        } catch (err) {
+            alert('Некорректный JSON: ' + err.message);
+        }
+    }
+
+    function clearPartsJson() {
+        document.getElementById('partsJsonPayload').value = '[]';
+        log(`Поле JSON очищено.`);
+    }
+
+    async function sendPartsBatch() {
+        const url = document.getElementById('apiUrl').value + '/parts/batch';
+        const apiKey = document.getElementById('apiKey').value;
+        const jsonText = document.getElementById('partsJsonPayload').value.trim();
+
+        let payload;
+        try {
+            payload = JSON.parse(jsonText);
+            if (!Array.isArray(payload)) {
+                alert('Тело запроса должно быть массивом JSON: [ { ... }, { ... } ]');
+                return;
+            }
+        } catch (err) {
+            alert('Ошибка в формате JSON: ' + err.message);
+            return;
+        }
+
+        log(`\n======================================================`);
+        log(`1С: Регламентная выгрузка каталога запчастей (${payload.length} поз.)...`);
+        log(`HTTP Запрос: POST ${url}`);
+        log(`Заголовок: X-API-KEY = ${apiKey}`);
+        log(`Тело JSON:\n${JSON.stringify(payload, null, 2)}`);
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-API-KEY': apiKey
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                const data = await res.json().catch(() => ({}));
+                log(`Успешно! Код ответа HTTP: ${res.status} OK`, 'success');
+                log(`Ответ бэкенда: ${JSON.stringify(data)}`, 'success');
+                log(`Запчасти в БД синхронизированы без дубликатов!`, 'success');
+            } else {
+                const errText = await res.text();
+                log(`Ошибка синхронизации! Статус: ${res.status} ${res.statusText}`, 'err');
+                log(`Ответ: ${errText}`, 'err');
+            }
+        } catch (err) {
+            log(`Сетевая ошибка: ${err.message}. Проверьте соединение с бэкендом!`, 'err');
+        }
+    }
+
+    // ==========================================
+    // Вспомогательные формы (Оценка, Отказ, Отгрузка, Согласование)
+    // ==========================================
+    function toggleItemSelection(cardId, isChecked) {
+        const card = document.getElementById(cardId);
+        if (isChecked) card.classList.add('selected');
+        else card.classList.remove('selected');
+    }
+
+    function prefillCost(orderId) {
+        document.getElementById('costOrderId').value = orderId;
+        setCostValue(2500);
+        log(`Заказ #${orderId} подставлен в форму оценки.`);
+    }
+
+    function prefillRejection(orderId) {
+        document.getElementById('rejectOrderId').value = orderId;
+        setDiagnosticCost(1000);
+        log(`Заказ #${orderId} подставлен в форму отказа.`);
+    }
+
+    function prefillShipping(orderId) {
+        document.getElementById('shipOrderId').value = orderId;
+        generateSampleTrack();
+        log(`Заказ #${orderId} подставлен в форму отгрузки.`);
+    }
+
+    async function submitRepairCost(event) {
+        event.preventDefault();
+        const orderId = document.getElementById('costOrderId').value.trim();
+        const costValue = document.getElementById('repairCostValue').value.trim();
+        const url = `${document.getElementById('apiUrl').value}/orders/${orderId}/repair-cost`;
+        const apiKey = document.getElementById('apiKey').value;
+        const payload = parseFloat(costValue).toFixed(2);
+
+        log(`\n1С: Утверждение стоимости ремонта #${orderId}: POST ${url} -> ${payload}`);
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-API-KEY': apiKey },
+                body: payload
+            });
+            if (res.ok) log(`Стоимость ремонта зафиксирована!`, 'success');
+            else log(`Ошибка: ${res.status}`, 'err');
+        } catch (err) { log(`Ошибка: ${err.message}`, 'err'); }
+    }
+
+    async function submitWarrantyRejection(event) {
+        event.preventDefault();
+        const orderId = document.getElementById('rejectOrderId').value.trim();
+        const costValue = document.getElementById('rejectCostValue').value.trim();
+        const fileInput = document.getElementById('rejectFileInput');
+        const url = `${document.getElementById('apiUrl').value}/orders/${orderId}/warranty-rejection`;
+        const apiKey = document.getElementById('apiKey').value;
+
+        const formData = new FormData();
+        if (fileInput.files.length > 0) formData.append('file', fileInput.files[0]);
+        if (costValue && parseFloat(costValue) > 0) formData.append('diagnosticCost', parseFloat(costValue).toFixed(2));
+
+        log(`\n1С: Отказ в гарантии #${orderId}: POST ${url} (multipart)`);
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'X-API-KEY': apiKey },
+                body: formData
+            });
+            if (res.ok) log(`Отказ в гарантии успешно зарегистрирован!`, 'success');
+            else log(`Ошибка: ${res.status}`, 'err');
+        } catch (err) { log(`Ошибка: ${err.message}`, 'err'); }
+    }
+
+    async function submitShippingInfo(event) {
+        event.preventDefault();
+        const orderId = document.getElementById('shipOrderId').value.trim();
+        const url = `${document.getElementById('apiUrl').value}/orders/${orderId}/shipping`;
+        const apiKey = document.getElementById('apiKey').value;
+
+        const payload = {
+            shippingCompany: document.getElementById('shipCompany').value.trim(),
+            trackingNumber: document.getElementById('shipTrackNumber').value.trim(),
+            shippingDate: document.getElementById('shipDate').value
+        };
+
+        log(`\n1С: Отгрузка заказа #${orderId}: POST ${url}`);
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'X-API-KEY': apiKey },
+                body: JSON.stringify(payload)
+            });
+            if (res.ok) log(`Отгрузка успешно зарегистрирована (SHIPPED)!`, 'success');
+            else log(`Ошибка: ${res.status}`, 'err');
+        } catch (err) { log(`Ошибка: ${err.message}`, 'err'); }
+    }
+
+    function prefillApproveAct(actId, amount) {
+        document.getElementById('approveActId').value = actId;
+        document.getElementById('approveActAmount').value = Number(amount).toFixed(2);
+        log(`Акт #${actId} и сумма ${amount} ₽ подставлены в форму согласования.`);
+    }
+
+    async function submitApproveAct(event) {
+        event.preventDefault();
+
+        const actId = document.getElementById('approveActId').value.trim();
+        const amountVal = document.getElementById('approveActAmount').value.trim();
+        const commentVal = document.getElementById('approveActComment').value.trim();
+
+        if (!actId || !amountVal) {
+            alert('Укажите ID акта и сумму!');
+            return;
+        }
+
+        const url = `${document.getElementById('apiUrl').value}/acts/${actId}/approve`;
+        const apiKey = document.getElementById('apiKey').value;
+
+        const payload = {
+            approvedAmount: parseFloat(amountVal)
+        };
+        if (commentVal) {
+            payload.comment = commentVal;
+        }
+
+        log(`\n======================================================`);
+        log(`1С: Утверждение суммы к выплате по акту #${actId}...`);
+        log(`HTTP Запрос: POST ${url}`);
+        log(`Заголовок: X-API-KEY = ${apiKey}`);
+        log(`Тело JSON:\n${JSON.stringify(payload, null, 2)}`);
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-API-KEY': apiKey
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                const data = await res.json().catch(() => ({}));
+                log(`Сумма по акту #${actId} успешно утверждена! Код: ${res.status}`, 'success');
+                log(`Ответ бэкенда: ${JSON.stringify(data)}`, 'success');
+                log(`Статус акта в базе данных переведён в APPROVED.`, 'success');
+            } else if (res.status === 404) {
+                log(`Акт #${actId} не найден в сервисной программе (404 Not Found)!`, 'err');
+            } else {
+                const errText = await res.text();
+                log(`Ошибка сервера! Код: ${res.status}, ответ: ${errText}`, 'err');
+            }
+        } catch (err) {
+            log(`Ошибка соединения: ${err.message}`, 'err');
+        }
+    }
+
+    // Авто-циклы
+    async function runFullCycleAutoOrders() {
+        await fetchNewOrders();
+        if (receivedOrders.length > 0) {
+            log(`\n⏳ Имитация записи заказов в 1С (пауза 1.5 сек)...`);
+            setTimeout(() => sendAcknowledgmentOrders(), 1500);
+        }
+    }
+
+    async function runFullCycleAutoActs() {
+        await fetchNewActs();
+        if (receivedActs.length > 0) {
+            log(`\n⏳ Имитация проведения отчётов СЦ в 1С (пауза 1.5 сек)...`);
+            setTimeout(() => sendAcknowledgmentActs(), 1500);
+        }
+    }
+
+    function escapeHtml(str) {
+        if (!str) return '';
+        return String(str).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+    }
+
+    // ==========================================
+    // РАЗДЕЛ 4: КОНТРАГЕНТЫ (POST /clients)
+    // ==========================================
+    function generateClientGuid() {
+        const guid = 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function(c) {
+            const r = Math.random() * 16 | 0, v = c === 'x' ? r : (r & 0x3 | 0x8);
+            return v.toString(16);
+        });
+        document.getElementById('clientOneCGuid').value = guid;
+        return guid;
+    }
+
+    function loadClientPreset(type) {
+        if (type === 'new') {
+            document.getElementById('clientOneCGuid').value = generateClientGuid();
+            document.getElementById('clientName').value = 'ООО "Сервисный Центр Лидер"';
+            const randInn = '77' + Math.floor(10000000 + Math.random() * 90000000);
+            document.getElementById('clientInn').value = randInn;
+            document.getElementById('clientKpp').value = '770101001';
+            document.getElementById('clientLegalAddress').value = '125009, г. Москва, ул. Тверская, 15, оф. 4';
+            document.getElementById('clientPhone').value = '+79165554433';
+            document.getElementById('clientEmail').value = `sc_lider_${Math.floor(100 + Math.random() * 900)}@example.com`;
+            log(`Загружен пресет: "Новый СЦ" (с новым ИНН и уникальным email)`);
+        } else if (type === 'existing_inn') {
+            document.getElementById('clientOneCGuid').value = generateClientGuid();
+            document.getElementById('clientName').value = 'ООО "Убедительный товар"';
+            document.getElementById('clientInn').value = '5034944990';
+            document.getElementById('clientKpp').value = '145524874';
+            document.getElementById('clientLegalAddress').value = '350289, г. Краснодар, ул. Березовая, 37, оф. 69';
+            document.getElementById('clientPhone').value = '+79003334455';
+            document.getElementById('clientEmail').value = 'alex.kuznetsov@example.com';
+            log(`Загружен пресет: "Существующий контрагент ИНН 5034944990" (для проверки привязки GUID без смены пароля)`);
+        } else if (type === 'random') {
+            document.getElementById('clientOneCGuid').value = generateClientGuid();
+            const randNum = Math.floor(100 + Math.random() * 900);
+            document.getElementById('clientName').value = `ИП Мастеров-${randNum} А.В.`;
+            document.getElementById('clientInn').value = '78' + Math.floor(1000000000 + Math.random() * 9000000000);
+            document.getElementById('clientKpp').value = '';
+            document.getElementById('clientLegalAddress').value = `г. Санкт-Петербург, Невский пр., д. ${Math.floor(10 + Math.random() * 90)}`;
+            document.getElementById('clientPhone').value = `+7921${Math.floor(1000000 + Math.random() * 9000000)}`;
+            document.getElementById('clientEmail').value = `master_${randNum}@service-hub.pro`;
+            log(`Сгенерирован случайный СЦ.`);
+        }
+        document.getElementById('clientResultCard').style.display = 'none';
+    }
+
+    function clearClientForm() {
+        document.getElementById('clientOneCGuid').value = '';
+        document.getElementById('clientName').value = '';
+        document.getElementById('clientInn').value = '';
+        document.getElementById('clientKpp').value = '';
+        document.getElementById('clientLegalAddress').value = '';
+        document.getElementById('clientPhone').value = '';
+        document.getElementById('clientEmail').value = '';
+        document.getElementById('clientResultCard').style.display = 'none';
+        log(`Форма контрагента очищена.`);
+    }
+
+    async function submitCreateClient(event) {
+        if (event) event.preventDefault();
+
+        const url = document.getElementById('apiUrl').value + '/clients';
+        const apiKey = document.getElementById('apiKey').value;
+
+        const payload = {
+            oneCGuid: document.getElementById('clientOneCGuid').value.trim(),
+            name: document.getElementById('clientName').value.trim(),
+            inn: document.getElementById('clientInn').value.trim(),
+            kpp: document.getElementById('clientKpp').value.trim() || null,
+            legalAddress: document.getElementById('clientLegalAddress').value.trim() || null,
+            phone: document.getElementById('clientPhone').value.trim() || null,
+            email: document.getElementById('clientEmail').value.trim()
+        };
+
+        if (!payload.oneCGuid || !payload.name || !payload.inn || !payload.email) {
+            alert('Заполните обязательные поля: oneCGuid, name, inn, email!');
+            return;
+        }
+
+        log(`\n======================================================`);
+        log(`1С: Регистрация / обновление доступа СЦ «${payload.name}» (ИНН: ${payload.inn})...`);
+        log(`HTTP Запрос: POST ${url}`);
+        log(`Заголовок: X-API-KEY = ${apiKey}`);
+        log(`Тело JSON:\n${JSON.stringify(payload, null, 2)}`);
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-API-KEY': apiKey
+                },
+                body: JSON.stringify(payload)
+            });
+
+            if (res.ok) {
+                const data = await res.json();
+                log(`Успешно! Код ответа HTTP: ${res.status} OK`, 'success');
+                log(`Ответ бэкенда:\n${JSON.stringify(data, null, 2)}`, 'success');
+
+                // Отрисовываем карточку результатов
+                const resultCard = document.getElementById('clientResultCard');
+                resultCard.style.display = 'block';
+
+                document.getElementById('resUserId').textContent = data.userId ?? '—';
+                document.getElementById('resOneCGuid').textContent = data.oneCGuid ?? '—';
+                document.getElementById('resLogin').textContent = data.login ?? '—';
+                document.getElementById('resMessage').textContent = data.message ?? '—';
+
+                const badge = document.getElementById('clientStatusBadge');
+                const pwdEl = document.getElementById('resPassword');
+                if (data.isNewUser) {
+                    badge.textContent = 'Новый пользователь создан';
+                    badge.style.background = '#16a34a';
+                    pwdEl.textContent = data.temporaryPassword || '—';
+                    pwdEl.style.background = '#dcfce7';
+                    pwdEl.style.color = '#166534';
+                    pwdEl.style.borderColor = '#86efac';
+                    log(`Сгенерирован временный пароль для входа: "${data.temporaryPassword}"`, 'success');
+                } else {
+                    badge.textContent = 'Существующий (привязан GUID)';
+                    badge.style.background = '#d97706';
+                    pwdEl.textContent = '— (пароль не сбрасывался)';
+                    pwdEl.style.background = '#fef3c7';
+                    pwdEl.style.color = '#b45309';
+                    pwdEl.style.borderColor = '#fde68a';
+                    log(`Контрагент найден по ИНН. GUID привязан, действующий пароль сохранён.`, 'warn');
+                }
+            } else {
+                const errText = await res.text();
+                log(`Ошибка регистрации СЦ! Код: ${res.status} ${res.statusText}`, 'err');
+                log(`Ответ: ${errText}`, 'err');
+            }
+        } catch (err) {
+            log(`Сетевая ошибка: ${err.message}. Проверьте бэкенд!`, 'err');
+        }
+    }
+
+    // ==========================================
+    // РАЗДЕЛ 5: ЗАПРОС КЛИЕНТОВ С ПОРТАЛА (GET /clients/new & POST /clients/ack)
+    // ==========================================
+    async function fetchNewClients() {
+        const url = document.getElementById('apiUrl').value + '/clients/new';
+        const apiKey = document.getElementById('apiKey').value;
+
+        log(`\n======================================================`);
+        log(`1С: Регламентный опрос контрагентов с портала (GET /clients/new)...`);
+        log(`HTTP Запрос: GET ${url}`);
+        log(`Заголовок: X-API-KEY = ${apiKey}`);
+
+        try {
+            const res = await fetch(url, { headers: { 'X-API-KEY': apiKey } });
+            if (!res.ok) {
+                log(`Ошибка сервера при запросе контрагентов! Код: ${res.status} ${res.statusText}`, 'err');
+                return;
+            }
+            receivedClients = await res.json();
+            log(`Ответ получен! Найдено клиентов без 1C GUID: ${receivedClients.length} шт.`, 'success');
+            renderClients(receivedClients);
+            document.getElementById('btnAckClients').disabled = (receivedClients.length === 0);
+        } catch (err) {
+            log(`Сетевая ошибка при получении контрагентов: ${err.message}`, 'err');
+        }
+    }
+
+    function renderClients(clients) {
+        const container = document.getElementById('clientsContainer');
+        if (!clients || clients.length === 0) {
+            container.innerHTML = `
+                <div style="text-align: center; color: #16a34a; margin-top: 30px;">
+                    <h4 style="margin: 0 0 6px 0;">🎉 Нет контрагентов без 1C GUID!</h4>
+                    <p style="color: #64748b; font-size: 12px; margin: 0;">Все пользователи на портале уже привязаны к 1С.</p>
+                </div>
+            `;
+            return;
+        }
+
+        container.innerHTML = clients.map(c => {
+            const defaultGuid = generateClientGuid();
+            return `
+                <div class="item-card selected" id="client-card-${c.userId}">
+                    <div class="item-top">
+                        <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: bold;">
+                            <input type="checkbox" checked onchange="toggleItemSelection('client-card-${c.userId}', this.checked)">
+                            Пользователь #${c.userId} «${escapeHtml(c.name || 'Без имени')}»
+                        </label>
+                        <span class="badge" style="background: #e0e7ff; color: #4338ca;">Ручная регистрация</span>
+                    </div>
+
+                    <div style="margin: 6px 0; display: flex; align-items: center; gap: 8px; font-size: 11.5px; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 4px; padding: 4px 8px;">
+                        <label for="onec-client-guid-${c.userId}"><b>Присвоить 1C GUID:</b></label>
+                        <input type="text" id="onec-client-guid-${c.userId}" value="${defaultGuid}"
+                               style="width: 280px; padding: 3px 6px; font-family: monospace; font-size: 11.5px; border: 1px solid #86efac; border-radius: 3px;">
+                    </div>
+
+                    <div style="font-size: 12px; margin: 5px 0; color: #334155;">
+                        <b>ИНН:</b> <code>${escapeHtml(c.inn || '—')}</code>
+                        ${c.kpp ? ` | <b>КПП:</b> <code>${escapeHtml(c.kpp)}</code>` : ''}
+                        | <b>Email:</b> <code>${escapeHtml(c.email || '—')}</code>
+                    </div>
+
+                    ${c.massage || c.message ? `
+                        <div style="font-size: 11px; color: #64748b; font-style: italic;">
+                            ℹ️ ${escapeHtml(c.massage || c.message)}
+                        </div>
+                    ` : ''}
+                </div>
+            `;
+        }).join('');
+    }
+
+    async function sendAcknowledgmentClients() {
+        const url = document.getElementById('apiUrl').value + '/clients/ack';
+        const apiKey = document.getElementById('apiKey').value;
+
+        const ackPayload = [];
+        receivedClients.forEach(c => {
+            const chk = document.querySelector(`#client-card-${c.userId} input[type="checkbox"]`);
+            if (chk && chk.checked) {
+                const inputEl = document.getElementById(`onec-client-guid-${c.userId}`);
+                const guidVal = inputEl ? inputEl.value.trim() : generateClientGuid();
+                ackPayload.push({
+                    userId: c.userId,
+                    oneCGuid: guidVal
+                });
+            }
+        });
+
+        if (ackPayload.length === 0) {
+            alert('Выберите хотя бы одного контрагента для подтверждения!');
+            return;
+        }
+
+        log(`\n======================================================`);
+        log(`1С: Квитирование приёма контрагентов (${ackPayload.length} шт.)...`);
+        log(`HTTP Запрос: POST ${url}`);
+        log(`Заголовок: X-API-KEY = ${apiKey}`);
+        log(`Тело JSON:\n${JSON.stringify(ackPayload, null, 2)}`);
+
+        try {
+            const res = await fetch(url, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/json',
+                    'X-API-KEY': apiKey
+                },
+                body: JSON.stringify(ackPayload)
+            });
+
+            if (res.ok) {
+                const data = await res.json().catch(() => ({}));
+                log(`Успешно! Код ответа: ${res.status} OK`, 'success');
+                log(`Ответ бэкенда: ${JSON.stringify(data)}`, 'success');
+                log(`Контрагентам на портале присвоен 1C GUID. Связка завершена!`, 'success');
+                setTimeout(() => fetchNewClients(), 1000);
+            } else {
+                const errText = await res.text();
+                log(`Ошибка квитирования! Код: ${res.status}`, 'err');
+                log(`Ответ: ${errText}`, 'err');
+            }
+        } catch (err) {
+            log(`Сетевая ошибка: ${err.message}`, 'err');
+        }
+    }
+
+    async function runFullCycleAutoClients() {
+        await fetchNewClients();
+        if (receivedClients.length > 0) {
+            log(`\n⏳ Имитация создания контрагентов в 1С и генерации GUID (пауза 1.5 сек)...`);
+            setTimeout(() => sendAcknowledgmentClients(), 1500);
+        }
+    }
+</script>
+
+</body>
+</html>

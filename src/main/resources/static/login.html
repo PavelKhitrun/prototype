@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Вход</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            height: 100vh;
+            margin: 0;
+            background: #f0f2f5;
+        }
+        .login-box {
+            background: white;
+            padding: 40px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+            width: 320px;
+        }
+        h2 { text-align: center; margin-bottom: 24px; }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin-bottom: 16px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #4a90d9;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            font-size: 16px;
+            cursor: pointer;
+        }
+        button:hover { background: #357abd; }
+        .error {
+            color: red;
+            text-align: center;
+            margin-bottom: 12px;
+            display: none;
+        }
+        .logout-msg {
+            color: #2e7d32;
+            text-align: center;
+            margin-bottom: 12px;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+<div class="login-box">
+    <h2>Вход</h2>
+
+    <!-- Сообщения об ошибке и успешном выходе -->
+    <div class="error" id="error">Неверный логин или пароль</div>
+    <div class="logout-msg" id="logout-msg">Вы успешно вышли из системы</div>
+
+    <!--
+      Стандартная форма Spring Security:
+      - action="/login"
+      - method="POST"
+      - поля ОБЯЗАТЕЛЬНО должны иметь name="username" и name="password"
+    -->
+    <form id="loginForm" action="/login" method="POST">
+        <input type="hidden" name="_csrf" id="csrfInput">
+        <input type="text" name="username" placeholder="Логин" required autofocus>
+        <input type="password" name="password" placeholder="Пароль" required>
+        <button type="submit">Войти</button>
+    </form>
+</div>
+
+<script>
+    // Spring Security при неудаче редиректит на /login.html?error,
+    // а при логауте на /login.html?logout. Читаем параметры из URL:
+    const urlParams = new URLSearchParams(window.location.search);
+
+    if (urlParams.has('error')) {
+        document.getElementById('error').style.display = 'block';
+    }
+
+    if (urlParams.has('logout')) {
+        document.getElementById('logout-msg').style.display = 'block';
+    }
+
+    // Подставляем токен из куки перед отправкой
+    function getCsrfToken() {
+        const value = `; ${document.cookie}`;
+        const parts = value.split(`; XSRF-TOKEN=`);
+        if (parts.length === 2) return parts.pop().split(';').shift();
+        return '';
+    }
+    document.getElementById('loginForm').addEventListener('submit', () => {
+        document.getElementById('csrfInput').value = getCsrfToken();
+    });
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        try {
+            await fetch('/api/v1/csrf', { credentials: 'include' });
+        } catch (e) {
+            console.warn('Не удалось получить CSRF-токен:', e);
+        }
+    });
+</script>
+</body>
+</html>

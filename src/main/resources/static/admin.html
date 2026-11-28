@@ -1,0 +1,2872 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Админ-панель | Управление деталировками и пользователями</title>
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: Arial, sans-serif;
+            margin: 0;
+            background: #f0f2f5;
+            color: #333;
+        }
+
+        /* ===== Шапка ===== */
+        .header {
+            background: #1e293b;
+            color: white;
+            padding: 12px 24px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .header-title {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header h2 { margin: 0; font-size: 20px; }
+        .badge {
+            background: #e02424;
+            color: white;
+            padding: 3px 8px;
+            border-radius: 4px;
+            font-size: 11px;
+            font-weight: bold;
+            text-transform: uppercase;
+        }
+        .header-actions {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header-btn {
+            background: #334155;
+            color: white;
+            border: 1px solid #475569;
+            padding: 7px 12px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: bold;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.15s;
+        }
+        .header-btn:hover { background: #475569; }
+        .header a {
+            color: #94a3b8;
+            text-decoration: none;
+            font-size: 14px;
+        }
+        .header a:hover { color: #fff; text-decoration: underline; }
+
+        /* ===== Трёхколоночный лэйаут ===== */
+        .layout {
+            display: flex;
+            height: calc(100vh - 58px);
+            overflow: hidden;
+        }
+
+        /* Колонка 1: Дерево оборудования */
+        .col-equip {
+            width: 320px;
+            min-width: 320px;
+            background: white;
+            border-right: 1px solid #e2e8f0;
+            padding: 16px;
+            overflow-y: auto;
+        }
+
+        /* Колонка 2: Список узлов */
+        .col-nodes {
+            width: 340px;
+            min-width: 340px;
+            background: #f8fafc;
+            border-right: 1px solid #e2e8f0;
+            padding: 16px;
+            overflow-y: auto;
+            display: flex;
+            flex-direction: column;
+        }
+
+        /* Колонка 3: Редактор узла и схема */
+        .col-editor {
+            flex: 1;
+            padding: 20px 28px;
+            overflow-y: auto;
+            background: #f0f2f5;
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 14px;
+        }
+        .section-header h3 { margin: 0; font-size: 16px; color: #1e293b; }
+
+        /* ===== Дерево каталога ===== */
+        .tree-level {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+        .tree-node-wrapper {
+            position: relative;
+        }
+        .tree-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 6px 8px;
+            border-radius: 4px;
+            cursor: pointer;
+            user-select: none;
+            font-size: 13px;
+            transition: background 0.15s;
+            position: relative;
+            border-top: 2px solid transparent;
+            border-bottom: 2px solid transparent;
+        }
+        .tree-row:hover { background: #f1f5f9; }
+        .tree-row.active { background: #e0f2fe; color: #0284c7; font-weight: bold; }
+
+        .tree-row.tree-dragging {
+            opacity: 0.35;
+            background: #e0f2fe !important;
+        }
+        .tree-row.drag-over-top {
+            border-top: 2px solid #2563eb !important;
+            background: #f0f9ff;
+        }
+        .tree-row.drag-over-bottom {
+            border-bottom: 2px solid #2563eb !important;
+            background: #f0f9ff;
+        }
+        .tree-row.drag-over-folder {
+            background: #dbeafe !important;
+            outline: 2px dashed #2563eb;
+            border-radius: 4px;
+        }
+
+        .arrow { display: inline-block; width: 14px; font-size: 11px; transition: transform 0.2s; }
+        .arrow.rotated { transform: rotate(90deg); }
+        .tree-children { display: none; }
+        .tree-children.open { display: block; }
+
+        .tree-actions {
+            display: none;
+            gap: 2px;
+            flex-shrink: 0;
+        }
+        .tree-row:hover .tree-actions {
+            display: inline-flex;
+        }
+        .tree-btn {
+            background: transparent;
+            border: none;
+            cursor: pointer;
+            font-size: 11px;
+            padding: 2px 5px;
+            border-radius: 3px;
+            color: #64748b;
+            line-height: 1.4;
+        }
+        .tree-btn:hover { background: #e2e8f0; color: #1e293b; }
+        .tree-btn.btn-del:hover { background: #fee2e2; color: #ef4444; }
+
+        /* ===== Блок свойств оборудования в Колонке 2 ===== */
+        .equip-card-info {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-bottom: 12px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.04);
+        }
+        .equip-card-info-top {
+            display: flex;
+            gap: 10px;
+            align-items: center;
+        }
+        .equip-thumb {
+            width: 48px;
+            height: 48px;
+            border-radius: 4px;
+            background: #f1f5f9;
+            border: 1px solid #e2e8f0;
+            object-fit: contain;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+            color: #94a3b8;
+            flex-shrink: 0;
+            overflow: hidden;
+        }
+        .equip-thumb img {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+        }
+
+        /* ===== Карточки узлов (Drag & Drop) ===== */
+        .node-card {
+            background: white;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            padding: 10px 12px;
+            margin-bottom: 8px;
+            cursor: pointer;
+            transition: all 0.15s;
+            position: relative;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            user-select: none;
+        }
+        .node-card:hover { border-color: #3b82f6; box-shadow: 0 2px 6px rgba(0,0,0,0.06); }
+        .node-card.active { border-color: #3b82f6; background: #eff6ff; font-weight: bold; }
+
+        .node-card.dragging {
+            opacity: 0.35;
+            background: #e0f2fe !important;
+        }
+        .node-card.drag-over-top {
+            border-top: 3px solid #2563eb !important;
+        }
+        .node-card.drag-over-bottom {
+            border-bottom: 3px solid #2563eb !important;
+        }
+
+        .node-card-drag-handle {
+            color: #94a3b8;
+            cursor: grab;
+            font-size: 14px;
+            padding: 2px 4px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+        .node-card-drag-handle:hover {
+            color: #2563eb;
+            background: #f1f5f9;
+        }
+        .node-card-body {
+            flex: 1;
+            min-width: 0;
+        }
+        .node-card-title {
+            font-size: 13px;
+            margin-bottom: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+        .node-card-unlink {
+            background: transparent;
+            border: none;
+            color: #94a3b8;
+            cursor: pointer;
+            font-size: 15px;
+            padding: 2px 5px;
+            border-radius: 4px;
+            flex-shrink: 0;
+        }
+        .node-card-unlink:hover { color: #ef4444; background: #fee2e2; }
+
+        /* Кнопки */
+        .btn {
+            padding: 8px 14px;
+            border-radius: 5px;
+            border: none;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: background 0.15s;
+        }
+        .btn-primary { background: #2563eb; color: white; }
+        .btn-primary:hover { background: #1d4ed8; }
+        .btn-primary:disabled { background: #94a3b8; cursor: not-allowed; }
+        .btn-success { background: #16a34a; color: white; }
+        .btn-success:hover { background: #15803d; }
+        .btn-danger { background: #ef4444; color: white; }
+        .btn-danger:hover { background: #dc2626; }
+        .btn-secondary { background: #e2e8f0; color: #334155; }
+        .btn-secondary:hover { background: #cbd5e1; }
+        .btn-block { width: 100%; justify-content: center; margin-bottom: 8px; }
+
+        /* ===== Панель редактора ===== */
+        .editor-box {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.05);
+            margin-bottom: 20px;
+        }
+        .editor-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid #f1f5f9;
+            padding-bottom: 14px;
+            margin-bottom: 16px;
+        }
+        .scheme-preview {
+            text-align: center;
+            background: #fafafa;
+            border: 1px dashed #cbd5e1;
+            border-radius: 6px;
+            padding: 16px;
+            margin-bottom: 20px;
+        }
+        .scheme-preview img {
+            max-width: 100%;
+            max-height: 400px;
+            object-fit: contain;
+            display: block;
+            margin: 0 auto;
+        }
+
+        /* ===== Формы ===== */
+        .add-part-form {
+            display: grid;
+            grid-template-columns: 1fr 140px;
+            gap: 12px;
+            align-items: start;
+            margin-bottom: 16px;
+            background: #f8fafc;
+            padding: 14px;
+            border-radius: 6px;
+            border: 1px solid #e2e8f0;
+        }
+        .input-group { margin-bottom: 12px; }
+        .input-group label {
+            display: block;
+            font-size: 11px;
+            font-weight: bold;
+            color: #64748b;
+            margin-bottom: 4px;
+            text-transform: uppercase;
+        }
+        .input-group input,
+        .input-group textarea,
+        .input-group select {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .form-row { display: flex; gap: 12px; }
+        .form-row .input-group { flex: 1; }
+
+        .autocomplete-wrapper { position: relative; }
+        .autocomplete-dropdown {
+            position: absolute;
+            top: 100%;
+            left: 0;
+            right: 0;
+            background: white;
+            border: 1px solid #cbd5e1;
+            border-radius: 4px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            max-height: 220px;
+            overflow-y: auto;
+            z-index: 100;
+            display: none;
+        }
+        .autocomplete-item {
+            padding: 8px 12px;
+            cursor: pointer;
+            border-bottom: 1px solid #f1f5f9;
+            font-size: 13px;
+        }
+        .autocomplete-item:hover { background: #f0fdf4; }
+        .autocomplete-item .art { color: #64748b; font-family: monospace; font-size: 12px; }
+        .autocomplete-item .price { float: right; color: #16a34a; font-weight: bold; }
+
+        /* ===== Таблицы ===== */
+        .parts-table {
+            width: 100%;
+            border-collapse: collapse;
+            font-size: 13px;
+        }
+        .parts-table th {
+            text-align: left;
+            padding: 10px 12px;
+            background: #f8fafc;
+            color: #64748b;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .parts-table td {
+            padding: 10px 12px;
+            border-bottom: 1px solid #f1f5f9;
+        }
+        .scheme-badge {
+            display: inline-block;
+            background: #e0f2fe;
+            color: #0369a1;
+            font-weight: bold;
+            padding: 2px 8px;
+            border-radius: 4px;
+            text-align: center;
+            min-width: 32px;
+        }
+
+        .draggable-row { cursor: grab; transition: background 0.15s, opacity 0.15s; }
+        .draggable-row:active { cursor: grabbing; }
+        .draggable-row.dragging { opacity: 0.35; background: #e0f2fe !important; }
+        .draggable-row.drag-over-top { border-top: 3px solid #2563eb !important; }
+        .draggable-row.drag-over-bottom { border-bottom: 3px solid #2563eb !important; }
+        .drag-handle {
+            color: #94a3b8;
+            cursor: grab;
+            user-select: none;
+            padding: 4px 6px;
+            font-size: 14px;
+            display: inline-block;
+            border-radius: 3px;
+        }
+        .drag-handle:hover { color: #2563eb; background: #f1f5f9; }
+
+        .placeholder {
+            text-align: center;
+            color: #94a3b8;
+            margin-top: 60px;
+            font-size: 15px;
+        }
+
+        /* ===== Пагинация пользователей ===== */
+        .pagination-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 12px 16px;
+            background: #f8fafc;
+            border-top: 1px solid #e2e8f0;
+            border-radius: 0 0 6px 6px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .pagination-btn {
+            background: white;
+            border: 1px solid #cbd5e1;
+            padding: 5px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 12px;
+            color: #334155;
+            transition: all 0.15s;
+        }
+        .pagination-btn:hover:not(:disabled) {
+            background: #f1f5f9;
+            border-color: #94a3b8;
+        }
+        .pagination-btn.active {
+            background: #2563eb;
+            color: white;
+            border-color: #2563eb;
+            font-weight: bold;
+        }
+        .pagination-btn:disabled {
+            color: #cbd5e1;
+            cursor: not-allowed;
+            background: #f8fafc;
+        }
+
+        /* ===== Модальные окна ===== */
+        .modal-overlay {
+            position: fixed;
+            top: 0; left: 0; right: 0; bottom: 0;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 1000;
+        }
+        .modal {
+            background: white;
+            border-radius: 8px;
+            padding: 24px;
+            width: 480px;
+            max-width: 90%;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.2);
+            max-height: 90vh;
+            display: flex;
+            flex-direction: column;
+        }
+        .modal h3 { margin-top: 0; margin-bottom: 16px; font-size: 18px; }
+        .modal-actions {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: #1e293b;
+            color: white;
+            padding: 12px 20px;
+            border-radius: 6px;
+            font-size: 14px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+            display: none;
+            z-index: 2000;
+        }
+        .toast.error { background: #ef4444; }
+        .toast.success { background: #16a34a; }
+        .toast.info { background: #0284c7; }
+    </style>
+</head>
+<body>
+
+<!-- Шапка -->
+<div class="header">
+    <div class="header-title">
+        <h2>Сервисный портал</h2>
+        <span class="badge">Админ-панель</span>
+    </div>
+    <div class="header-actions">
+        <button class="header-btn" onclick="openPartsModal()">
+            ⚙️ Запчасти
+        </button>
+        <button class="header-btn" onclick="openOrphanNodesModal()">
+            📦 Неиспользуемые узлы
+        </button>
+        <button class="header-btn" onclick="openUsersModal()">
+            👥 Пользователи
+        </button>
+        <a href="dashboard.html">← В клиентский каталог</a>
+    </div>
+</div>
+
+<!-- Основной интерфейс -->
+<div class="layout">
+
+    <!-- Колонка 1: Дерево категорий/оборудования -->
+    <div class="col-equip">
+        <div class="section-header">
+            <h3>1. Каталог</h3>
+            <button class="btn btn-secondary" style="padding: 3px 8px; font-size: 12px;"
+                    onclick="openCreateCategoryModal(null, null)"
+                    title="Создать корневой раздел">+ Раздел</button>
+        </div>
+        <div id="treeContainer">
+            <p class="placeholder" style="margin-top: 20px;">Загрузка дерева...</p>
+        </div>
+    </div>
+
+    <!-- Колонка 2: Список узлов выбранного оборудования -->
+    <div class="col-nodes">
+        <div class="section-header">
+            <h3 id="nodesHeader">2. Деталировки</h3>
+        </div>
+
+        <!-- Превью модели (фото + описание) -->
+        <div id="equipInfoBlock" style="display: none;">
+            <div class="equip-card-info">
+                <div class="equip-card-info-top">
+                    <div class="equip-thumb" id="equipThumbBox">📦</div>
+                    <div style="flex: 1; min-width: 0;">
+                        <strong id="equipInfoName" style="font-size: 13px; display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;">—</strong>
+                        <div id="equipInfoDesc" style="font-size: 11px; color: #64748b; margin-top: 2px; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;">
+                            Описание не заполнено
+                        </div>
+                    </div>
+                </div>
+                <button class="btn btn-secondary" style="width: 100%; margin-top: 8px; padding: 4px 8px; font-size: 12px;" onclick="openEditEquipmentModal()">
+                    ✏️ Редактировать фото и описание
+                </button>
+            </div>
+        </div>
+
+        <div id="nodesActions" style="display: none;">
+            <button class="btn btn-primary btn-block" onclick="openCreateNodeModal()">+ Создать узел</button>
+            <button class="btn btn-secondary btn-block" onclick="openLinkNodeModal()">🔗 Привязать существующий</button>
+            <div style="font-size: 11px; color: #64748b; margin: 4px 0 8px; text-align: center;">
+                💡 Перетаскивайте карточки узлов за ⠿ для смены веса
+            </div>
+        </div>
+
+        <div id="nodesList" style="margin-top: 4px;">
+            <p class="placeholder">Выберите оборудование слева</p>
+        </div>
+    </div>
+
+    <!-- Колонка 3: Редактор узла и схема -->
+    <div class="col-editor" id="editorCol">
+        <p class="placeholder">Выберите узел для редактирования</p>
+    </div>
+
+</div>
+
+<!-- ===================================================== -->
+<!-- Модалки Каталога и Узлов                              -->
+<!-- ===================================================== -->
+
+<!-- Модалка 0: Создание раздела / оборудования -->
+<div class="modal-overlay" id="createCategoryModal">
+    <div class="modal">
+        <h3>Новый раздел каталога</h3>
+        <input type="hidden" id="categoryParentId">
+
+        <div id="categoryParentDisplay"
+             style="font-size: 12px; color: #64748b; margin-bottom: 12px; padding: 8px 10px; background: #f8fafc; border-radius: 4px;"></div>
+
+        <div class="input-group">
+            <label>Название раздела / модели</label>
+            <input type="text" id="categoryNameInput"
+                   placeholder="например: Буровые установки или УГБ-2000"
+                   onkeydown="if(event.key==='Enter') submitCreateCategory()">
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal('createCategoryModal')">Отмена</button>
+            <button class="btn btn-primary" onclick="submitCreateCategory()">Создать</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка 0.1: Редактирование модели оборудования (Фото + Описание) -->
+<div class="modal-overlay" id="editEquipmentModal">
+    <div class="modal" style="width: 520px;">
+        <h3>Редактирование модели оборудования</h3>
+
+        <div class="input-group">
+            <label>Название модели *</label>
+            <input type="text" id="editEquipName" required>
+        </div>
+
+        <div class="input-group">
+            <label>Описание модели / характеристики</label>
+            <textarea id="editEquipDesc" rows="4" placeholder="Краткие технические характеристики, назначение или примечания для сервисного мастера..."></textarea>
+        </div>
+
+        <div class="input-group">
+            <label>Фотография оборудования</label>
+            <div id="editEquipCurrentImgPreview" style="margin-bottom: 8px; text-align: center; background: #fafafa; border: 1px dashed #cbd5e1; border-radius: 4px; padding: 8px;">
+                <span style="font-size: 12px; color: #94a3b8;">Фото отсутствует</span>
+            </div>
+            <input type="file" id="editEquipFileInput" accept="image/*">
+            <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Файл сохранится в папку <code>/images/equipment/</code></div>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal('editEquipmentModal')">Отмена</button>
+            <button class="btn btn-primary" id="btnSaveEquipDetails" onclick="submitSaveEquipmentDetails()">💾 Сохранить изменения</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка 1: Создание нового узла -->
+<div class="modal-overlay" id="createNodeModal">
+    <div class="modal">
+        <h3>Создать новый узел</h3>
+        <div class="input-group">
+            <label>Название узла</label>
+            <input type="text" id="newNodeName" placeholder="например: Двигатель в сборе">
+        </div>
+        <div class="input-group">
+            <label>Чертёж / Схема (картинка)</label>
+            <input type="file" id="newNodeImage" accept="image/*">
+        </div>
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal('createNodeModal')">Отмена</button>
+            <button class="btn btn-primary" onclick="submitCreateNode()">Создать и привязать</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка 2: Привязка существующего узла -->
+<div class="modal-overlay" id="linkNodeModal">
+    <div class="modal">
+        <h3>Привязать существующий узел</h3>
+        <div class="input-group autocomplete-wrapper">
+            <label>Поиск узла по названию</label>
+            <input type="text" id="linkNodeSearchInput"
+                   placeholder="Начните вводить название узла..." autocomplete="off">
+            <div class="autocomplete-dropdown" id="linkNodeSearchDropdown"></div>
+        </div>
+
+        <div id="selectedNodeToLinkInfo"
+             style="display:none; margin-bottom: 14px; padding: 10px 12px; background: #e0f2fe; border-radius: 6px; font-size: 13px; color: #0369a1;">
+            Выбран узел: <strong id="selectedNodeToLinkName"></strong> (ID: <span id="selectedNodeToLinkId"></span>)
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal('linkNodeModal')">Отмена</button>
+            <button class="btn btn-primary" id="btnSubmitLinkNode" disabled onclick="submitLinkNode()">Привязать</button>
+        </div>
+    </div>
+</div>
+
+<!-- ===================================================== -->
+<!-- Модалки Управления Пользователями (С Пагинацией)      -->
+<!-- ===================================================== -->
+
+<!-- Модалка 3: Реестр пользователей -->
+<div class="modal-overlay" id="usersModal">
+    <div class="modal" style="width: 900px; max-width: 95%;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+            <h3 style="margin:0;">👥 Управление пользователями</h3>
+            <button class="btn btn-success" onclick="openCreateUserModal()">+ Новый пользователь</button>
+        </div>
+
+        <!-- Верхняя панель: поиск + размер страницы -->
+        <div style="display:flex; gap:12px; margin-bottom: 12px; align-items:center;">
+            <div style="flex:1;">
+                <input type="text" id="usersSearchInput"
+                       style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px;"
+                       placeholder="🔍 Поиск по имени, логину, email или телефону..."
+                       oninput="handleUserSearchInput()">
+            </div>
+            <div style="display:flex; align-items:center; gap:6px; font-size:12px; color:#64748b; white-space:nowrap;">
+                <span>Строк:</span>
+                <select id="usersPageSizeSelect" style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;" onchange="changeUsersPageSize(this.value)">
+                    <option value="2">2</option>
+                    <option value="5">5</option>
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Таблица пользователей -->
+        <div style="flex:1; overflow-y:auto; border: 1px solid #e2e8f0; border-radius: 6px 6px 0 0; background:white; min-height: 240px;">
+            <table class="parts-table" id="usersTable">
+                <thead>
+                <tr>
+                    <th style="width: 60px;">ID</th>
+                    <th>Имя / Организация</th>
+                    <th>Логин</th>
+                    <th>Эл. почта</th>
+                    <th>Телефон</th>
+                    <th style="width: 90px; text-align: right;">Действия</th>
+                </tr>
+                </thead>
+                <tbody id="usersTableBody">
+                <tr><td colspan="6" class="placeholder">Загрузка пользователей...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Подвал с пагинацией -->
+        <div class="pagination-bar">
+            <div id="usersPageInfo" style="font-size: 12px; color: #64748b;">
+                Показано 0 из 0 пользователей
+            </div>
+            <div style="display:flex; align-items:center; gap:4px;">
+                <button class="pagination-btn" id="btnPrevUsersPage" onclick="goToUsersPage(currentUsersPage - 1)">◀ Назад</button>
+                <div id="usersPageButtons" style="display:flex; gap:4px;"></div>
+                <button class="pagination-btn" id="btnNextUsersPage" onclick="goToUsersPage(currentUsersPage + 1)">Вперёд ▶</button>
+            </div>
+        </div>
+
+        <div class="modal-actions" style="margin-top: 14px;">
+            <button class="btn btn-secondary" onclick="closeModal('usersModal')">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка 4: Создание / Редактирование пользователя -->
+<div class="modal-overlay" id="userFormModal">
+    <div class="modal" style="width: 540px;">
+        <h3 id="userFormTitle">Новый пользователь</h3>
+        <input type="hidden" id="userFormId">
+
+        <div class="input-group">
+            <label>Имя / Название организации *</label>
+            <input type="text" id="userFormName" placeholder="например: ООО Ромашка или ИП Иванов" required>
+        </div>
+
+        <!-- НОВЫЕ ПОЛЯ: ИНН и КПП в одну строку -->
+        <div class="form-row">
+            <div class="input-group">
+                <label>ИНН (УНП) *</label>
+                <input type="text" id="userFormInn" placeholder="10 или 12 цифр (для РБ — 9)" required>
+            </div>
+            <div class="input-group">
+                <label>КПП <span style="font-size: 10px; color: #94a3b8; font-weight: normal;">(только для юрлиц)</span></label>
+                <input type="text" id="userFormKpp" placeholder="9 цифр (для ИП оставить пустым)">
+            </div>
+        </div>
+
+        <!-- НОВОЕ ПОЛЕ: Юридический адрес -->
+        <div class="input-group">
+            <label>Юридический адрес</label>
+            <input type="text" id="userFormLegalAddress" placeholder="например: 220000, г. Минск, ул. Примерная, д. 1">
+        </div>
+
+        <div class="form-row">
+            <div class="input-group">
+                <label>Логин для входа *</label>
+                <input type="text" id="userFormLogin" placeholder="Логин" required>
+            </div>
+            <div class="input-group">
+                <label>Эл. почта *</label>
+                <input type="email" id="userFormEmail" placeholder="user@example.com" required>
+            </div>
+        </div>
+
+        <div class="form-row">
+            <div class="input-group">
+                <label>Номер телефона</label>
+                <input type="tel" id="userFormPhone" placeholder="+7 (999) 000-00-00">
+            </div>
+            <div class="input-group">
+                <label id="userFormPassLabel">Пароль *</label>
+                <input type="password" id="userFormPassword" placeholder="Минимум 6 символов">
+            </div>
+        </div>
+        <div id="userFormPassHint" style="display:none; font-size:11px; color:#64748b; margin-top:-6px; margin-bottom:12px;">
+            💡 Оставьте пароль пустым, если не хотите его менять
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal('userFormModal')">Отмена</button>
+            <button class="btn btn-primary" id="btnSaveUser" onclick="submitSaveUser()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка 5: Глобальный справочник запчастей -->
+<div class="modal-overlay" id="partsModal">
+    <div class="modal" style="width: 950px; max-width: 95%;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+            <h3 style="margin:0;">⚙️ Справочник запчастей (part_list)</h3>
+            <button class="btn btn-success" onclick="openCreatePartModal()">+ Создать новую деталь</button>
+        </div>
+
+        <!-- Верхняя панель: поиск, фильтр 'Только неиспользуемые', размер страницы -->
+        <div style="display:flex; gap:12px; margin-bottom: 12px; align-items:center; flex-wrap:wrap;">
+            <div style="flex:1; min-width:260px;">
+                <input type="text" id="partsSearchInput"
+                       style="width: 100%; padding: 8px 12px; border: 1px solid #cbd5e1; border-radius: 4px; font-size: 13px;"
+                       placeholder="🔍 Поиск по артикулу или названию..."
+                       oninput="handlePartSearchInput()">
+            </div>
+
+            <label style="display:flex; align-items:center; gap:6px; font-size:13px; cursor:pointer; user-select:none; color:#1e293b; background:#f1f5f9; padding:6px 10px; border-radius:4px; border:1px solid #cbd5e1;">
+                <input type="checkbox" id="partsUnusedOnlyCheckbox" onchange="togglePartsUnusedFilter()">
+                <span>⚠️ Только неиспользуемые (сироты)</span>
+            </label>
+
+            <div style="display:flex; align-items:center; gap:6px; font-size:12px; color:#64748b; white-space:nowrap;">
+                <span>Строк:</span>
+                <select id="partsPageSizeSelect" style="padding:6px 8px; border:1px solid #cbd5e1; border-radius:4px; font-size:12px;" onchange="changePartsPageSize(this.value)">
+                    <option value="10" selected>10</option>
+                    <option value="20">20</option>
+                    <option value="50">50</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Таблица запчастей -->
+        <div style="flex:1; overflow-y:auto; border: 1px solid #e2e8f0; border-radius: 6px 6px 0 0; background:white; min-height: 280px;">
+            <table class="parts-table" id="allPartsTable">
+                <thead>
+                <tr>
+                    <th style="width: 60px;">ID</th>
+                    <th style="width: 140px;">Артикул</th>
+                    <th>Наименование детали</th>
+                    <th style="width: 120px;">Цена</th>
+                </tr>
+                </thead>
+                <tbody id="allPartsTableBody">
+                <tr><td colspan="5" class="placeholder">Загрузка запчастей...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Пагинация запчастей -->
+        <div class="pagination-bar">
+            <div id="partsPageInfo" style="font-size: 12px; color: #64748b;">
+                Показано 0 из 0 запчастей
+            </div>
+            <div style="display:flex; align-items:center; gap:4px;">
+                <button class="pagination-btn" id="btnPrevPartsPage" onclick="goToPartsPage(currentPartsPage - 1)">◀ Назад</button>
+                <div id="partsPageButtons" style="display:flex; gap:4px;"></div>
+                <button class="pagination-btn" id="btnNextPartsPage" onclick="goToPartsPage(currentPartsPage + 1)">Вперёд ▶</button>
+            </div>
+        </div>
+
+        <div class="modal-actions" style="margin-top: 14px;">
+            <button class="btn btn-secondary" onclick="closeModal('partsModal')">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка 6: Создание / Редактирование запчасти -->
+<div class="modal-overlay" id="partFormModal">
+    <div class="modal" style="width: 460px;">
+        <h3 id="partFormTitle">Новая запчасть</h3>
+        <input type="hidden" id="partFormId">
+
+        <div class="input-group">
+            <label>Артикул детали *</label>
+            <input type="text" id="partFormArticle" placeholder="например: 6204-2RS или 100-34010" required>
+        </div>
+
+        <div class="input-group">
+            <label>Наименование детали *</label>
+            <input type="text" id="partFormName" placeholder="например: Подшипник шариковый радиальный" required>
+        </div>
+
+        <div class="input-group">
+            <label>Цена (₽) *</label>
+            <input type="number" id="partFormPrice" min="0" step="0.01" placeholder="0.00" required>
+        </div>
+
+        <div class="modal-actions">
+            <button class="btn btn-secondary" onclick="closeModal('partFormModal')">Отмена</button>
+            <button class="btn btn-primary" id="btnSavePart" onclick="submitSavePart()">Сохранить</button>
+        </div>
+    </div>
+</div>
+
+<!-- Модалка 7: Неиспользуемые узлы (деталировки без оборудования) -->
+<div class="modal-overlay" id="orphanNodesModal">
+    <div class="modal" style="width: 800px; max-width: 95%;">
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 14px;">
+            <div>
+                <h3 style="margin:0;">📦 Неиспользуемые деталировки (сироты)</h3>
+                <div style="font-size:12px; color:#64748b; margin-top:2px;">
+                    Узлы, которые не привязаны ни к одной модели оборудования в каталоге
+                </div>
+            </div>
+            <button class="btn btn-secondary" onclick="loadOrphanNodes()">🔄 Обновить</button>
+        </div>
+
+        <div style="flex:1; overflow-y:auto; border: 1px solid #e2e8f0; border-radius: 6px; background:white; max-height: 400px;">
+            <table class="parts-table" id="orphanNodesTable">
+                <thead>
+                <tr>
+                    <th style="width: 60px;">ID</th>
+                    <th>Название узла</th>
+                    <th style="width: 100px; text-align:center;">Чертёж</th>
+                    <th style="width: 140px; text-align: right;">Действия</th>
+                </tr>
+                </thead>
+                <tbody id="orphanNodesTableBody">
+                <tr><td colspan="4" class="placeholder">Поиск неиспользуемых узлов...</td></tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="modal-actions" style="margin-top: 14px;">
+            <button class="btn btn-secondary" onclick="closeModal('orphanNodesModal')">Закрыть</button>
+        </div>
+    </div>
+</div>
+
+<!-- Toast уведомление -->
+<div class="toast" id="toast"></div>
+
+<script>
+    let currentEquipment = null;
+    let currentNode = null;
+    let selectedPartToAdd = null;
+
+    // Состояние пагинации пользователей
+    let currentUsersPage = 0;
+    let currentUsersSize = 10;
+    let currentUsersTotalPages = 1;
+    let currentUsersSearchQuery = '';
+    let currentUsersPageData = [];
+    let userSearchDebounceTimer = null;
+
+    document.addEventListener('DOMContentLoaded', async () => {
+        // 1. Сначала «материализуем» CSRF-токен, чтобы cookie XSRF-TOKEN появилась
+        try {
+            await fetch('/api/v1/csrf', { credentials: 'include' });
+        } catch (e) {
+            console.warn('Не удалось получить CSRF-токен:', e);
+        }
+
+        // 2. Затем загружаем дерево каталога
+        loadEquipmentTree();
+    });
+    // ==========================================
+    // Функция чтения CSRF-токена из Cookie
+    // ==========================================
+
+    function getCsrfToken() {
+        const name = 'XSRF-TOKEN=';
+        const decodedCookie = decodeURIComponent(document.cookie);
+        const ca = decodedCookie.split(';');
+        for (let i = 0; i < ca.length; i++) {
+            let c = ca[i].trim();
+            if (c.indexOf(name) === 0) {
+                return c.substring(name.length, c.length);
+            }
+        }
+        return '';
+    }
+    // ==========================================
+    // Универсальная функция-обертка authFetch
+    // ==========================================
+    async function authFetch(url, options = {}) {
+        options.headers = options.headers || {};
+
+        const method = (options.method || 'GET').toUpperCase();
+
+        // Spring Security требует CSRF-токен ТОЛЬКО для изменяющих методов: POST, PUT, DELETE, PATCH
+        if (['POST', 'PUT', 'DELETE', 'PATCH'].includes(method)) {
+            const csrfToken = getCsrfToken();
+            if (csrfToken) {
+                // Spring Security ищет заголовок X-XSRF-TOKEN
+                if (options.headers instanceof Headers) {
+                    options.headers.set('X-XSRF-TOKEN', csrfToken);
+                } else {
+                    options.headers['X-XSRF-TOKEN'] = csrfToken;
+                }
+            }
+        }
+
+        return fetch(url, options);
+    }
+
+
+    // ==========================================
+    // 1. Дерево категорий / оборудования
+    // ==========================================
+    let draggedCategoryItem = null;
+    let hoverExpandTimer = null;
+
+    async function loadEquipmentTree() {
+        try {
+            const res = await fetch('/api/v1/category');
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+            const categories = await res.json();
+
+            const container = document.getElementById('treeContainer');
+            container.innerHTML = '';
+            container.appendChild(buildCategoryTree(categories, null));
+        } catch (err) {
+            document.getElementById('treeContainer').innerHTML =
+                `<p style="color:red; font-size:12px;">Ошибка загрузки каталога: ${err.message}</p>`;
+        }
+    }
+
+    function buildCategoryTree(categories, parentId) {
+        const list = document.createElement('div');
+        list.className = 'tree-level';
+        list.setAttribute('data-parent-id', parentId === null ? 'root' : String(parentId));
+
+        categories.forEach(cat => {
+            const hasChildren = cat.children && cat.children.length > 0;
+
+            const nodeWrapper = document.createElement('div');
+            nodeWrapper.className = 'tree-node-wrapper';
+            nodeWrapper.setAttribute('data-id', String(cat.id));
+            nodeWrapper.setAttribute('data-parent-id', parentId === null ? 'root' : String(parentId));
+
+            const row = document.createElement('div');
+            row.className = 'tree-row' + (currentEquipment && currentEquipment.id === cat.id ? ' active' : '');
+            row.draggable = true;
+
+            row.innerHTML = `
+                <div style="display:flex; align-items:center; gap:4px; overflow:hidden; min-width:0; flex:1;">
+                    <span class="drag-handle" style="font-size:13px; color:#94a3b8; cursor:grab; flex-shrink:0;" title="Перетащите для смены порядка">⠿</span>
+                    ${hasChildren
+                ? '<span class="arrow rotated" style="flex-shrink:0;">▶</span>'
+                : '<span style="width:14px; display:inline-block; flex-shrink:0;"></span>'}
+                    <span style="flex-shrink:0;">${hasChildren ? '📁' : '⚙️'}</span>
+                    <span class="tree-title" style="overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(cat.name)}</span>
+                </div>
+                <div class="tree-actions" style="flex-shrink:0;">
+                    <button class="tree-btn" title="Добавить подраздел внутрь"
+                        onclick="event.stopPropagation(); openCreateCategoryModal(${cat.id}, '${escapeHtml(cat.name)}')">➕</button>
+                    <button class="tree-btn" title="Переименовать"
+                        onclick="event.stopPropagation(); renameCategoryPrompt(${cat.id}, '${escapeHtml(cat.name)}')">✏️</button>
+                    <button class="tree-btn btn-del" title="Удалить"
+                        onclick="event.stopPropagation(); deleteCategoryPrompt(${cat.id}, '${escapeHtml(cat.name)}')">🗑️</button>
+                </div>
+            `;
+
+            row.onclick = (e) => {
+                e.stopPropagation();
+                if (hasChildren) {
+                    const childrenDiv = nodeWrapper.querySelector('.tree-children');
+                    if (childrenDiv) {
+                        childrenDiv.classList.toggle('open');
+                        const arrow = row.querySelector('.arrow');
+                        if (arrow) arrow.classList.toggle('rotated');
+                    }
+                } else {
+                    document.querySelectorAll('.tree-row').forEach(el => el.classList.remove('active'));
+                    row.classList.add('active');
+                    selectEquipment(cat);
+                }
+            };
+
+            setupTreeDragEvents(row, cat, parentId, hasChildren, nodeWrapper);
+            nodeWrapper.appendChild(row);
+
+            if (hasChildren) {
+                const childrenDiv = document.createElement('div');
+                childrenDiv.className = 'tree-children open';
+                childrenDiv.style.marginLeft = '16px';
+                childrenDiv.appendChild(buildCategoryTree(cat.children, cat.id));
+                nodeWrapper.appendChild(childrenDiv);
+            }
+
+            list.appendChild(nodeWrapper);
+        });
+
+        return list;
+    }
+
+    function setupTreeDragEvents(row, cat, parentId, isFolder, nodeWrapper) {
+        row.addEventListener('dragstart', (e) => {
+            draggedCategoryItem = { id: cat.id, parentId: parentId, wrapper: nodeWrapper };
+            row.classList.add('tree-dragging');
+            e.dataTransfer.effectAllowed = 'move';
+            e.dataTransfer.setData('text/plain', String(cat.id));
+        });
+
+        row.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (!draggedCategoryItem || draggedCategoryItem.id === cat.id) return;
+
+            const rect = row.getBoundingClientRect();
+            const offsetY = e.clientY - rect.top;
+            const height = rect.height;
+
+            row.classList.remove('drag-over-top', 'drag-over-bottom', 'drag-over-folder');
+
+            if (isFolder && offsetY > height * 0.25 && offsetY < height * 0.75) {
+                row.classList.add('drag-over-folder');
+                e.dataTransfer.dropEffect = 'copy';
+
+                if (!hoverExpandTimer) {
+                    hoverExpandTimer = setTimeout(() => {
+                        const childrenDiv = nodeWrapper.querySelector('.tree-children');
+                        if (childrenDiv && !childrenDiv.classList.contains('open')) {
+                            childrenDiv.classList.add('open');
+                            const arrow = row.querySelector('.arrow');
+                            if (arrow) arrow.classList.add('rotated');
+                        }
+                        hoverExpandTimer = null;
+                    }, 600);
+                }
+            } else {
+                clearTimeout(hoverExpandTimer);
+                hoverExpandTimer = null;
+
+                if (offsetY <= height * 0.5) {
+                    row.classList.add('drag-over-top');
+                } else {
+                    row.classList.add('drag-over-bottom');
+                }
+                e.dataTransfer.dropEffect = 'move';
+            }
+        });
+
+        row.addEventListener('dragleave', (e) => {
+            if (!row.contains(e.relatedTarget)) {
+                clearTimeout(hoverExpandTimer);
+                hoverExpandTimer = null;
+                row.classList.remove('drag-over-top', 'drag-over-bottom', 'drag-over-folder');
+            }
+        });
+
+        row.addEventListener('drop', async (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+
+            clearTimeout(hoverExpandTimer);
+            hoverExpandTimer = null;
+
+            if (!draggedCategoryItem || draggedCategoryItem.id === cat.id) return;
+
+            const isOverFolder = row.classList.contains('drag-over-folder');
+            const isOverTop = row.classList.contains('drag-over-top');
+            row.classList.remove('drag-over-top', 'drag-over-bottom', 'drag-over-folder');
+
+            const draggedWrapper = draggedCategoryItem.wrapper;
+            const draggedId = draggedCategoryItem.id;
+            const draggedParentId = draggedCategoryItem.parentId;
+
+            if (isOverFolder) {
+                await moveCategoryToParent(draggedId, cat.id, null);
+                return;
+            }
+
+            const targetLevelContainer = nodeWrapper.parentElement;
+            const targetParentId = parentId;
+
+            if (draggedParentId !== targetParentId) {
+                if (isOverTop) {
+                    targetLevelContainer.insertBefore(draggedWrapper, nodeWrapper);
+                } else {
+                    targetLevelContainer.insertBefore(draggedWrapper, nodeWrapper.nextSibling);
+                }
+                const orderedIds = getOrderedIdsFromLevel(targetLevelContainer);
+                await moveCategoryToParent(draggedId, targetParentId, orderedIds);
+            } else {
+                if (isOverTop) {
+                    targetLevelContainer.insertBefore(draggedWrapper, nodeWrapper);
+                } else {
+                    targetLevelContainer.insertBefore(draggedWrapper, nodeWrapper.nextSibling);
+                }
+                await saveCategoryReorder(targetLevelContainer);
+            }
+        });
+
+        row.addEventListener('dragend', () => {
+            clearTimeout(hoverExpandTimer);
+            hoverExpandTimer = null;
+            row.classList.remove('tree-dragging');
+            document.querySelectorAll('.tree-row').forEach(r =>
+                r.classList.remove('drag-over-top', 'drag-over-bottom', 'drag-over-folder')
+            );
+            draggedCategoryItem = null;
+        });
+    }
+
+    function getOrderedIdsFromLevel(levelContainer) {
+        const wrappers = levelContainer.querySelectorAll(':scope > .tree-node-wrapper');
+        return Array.from(wrappers).map(w => parseInt(w.getAttribute('data-id')));
+    }
+
+    async function saveCategoryReorder(levelContainer) {
+        const orderedIds = getOrderedIdsFromLevel(levelContainer);
+        try {
+            const res = await authFetch ('/api/v1/admin/equipment/reorder', {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(orderedIds)
+            });
+            if (res.ok) {
+                showToast('Порядок сохранён!', 'success');
+            } else {
+                showToast('Ошибка сохранения порядка: ' + res.status, 'error');
+                await loadEquipmentTree();
+            }
+        } catch (err) {
+            showToast('Сетевая ошибка при смене порядка', 'error');
+            await loadEquipmentTree();
+        }
+    }
+
+    async function moveCategoryToParent(id, targetParentId, orderedIds) {
+        try {
+            const res = await authFetch (`/api/v1/admin/equipment/${id}/move`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ targetParentId: targetParentId })
+            });
+
+            if (!res.ok) {
+                const msg = await res.text();
+                throw new Error(msg || 'Ошибка перемещения ' + res.status);
+            }
+
+            if (orderedIds && orderedIds.length > 0) {
+                await authFetch ('/api/v1/admin/equipment/reorder', {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(orderedIds)
+                });
+            }
+
+            showToast('Элемент перемещён!', 'success');
+            await loadEquipmentTree();
+        } catch (err) {
+            showToast(err.message, 'error');
+            await loadEquipmentTree();
+        }
+    }
+
+    // ==========================================
+    // 2. CRUD категорий
+    // ==========================================
+    function openCreateCategoryModal(parentId, parentName) {
+        document.getElementById('categoryParentId').value = parentId !== null ? parentId : '';
+        document.getElementById('categoryNameInput').value = '';
+        document.getElementById('categoryParentDisplay').textContent = parentId !== null
+            ? `📁 Внутри: «${parentName}»`
+            : '📂 Создание в корне каталога';
+        openModal('createCategoryModal');
+        setTimeout(() => document.getElementById('categoryNameInput').focus(), 100);
+    }
+
+    async function submitCreateCategory() {
+        const name = document.getElementById('categoryNameInput').value.trim();
+        const parentIdVal = document.getElementById('categoryParentId').value;
+        const parentId = parentIdVal !== '' ? parseInt(parentIdVal) : null;
+
+        if (!name) {
+            showToast('Введите название', 'error');
+            return;
+        }
+
+        try {
+            const res = await authFetch ('/api/v1/admin/equipment', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name, parentId })
+            });
+
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+
+            closeModal('createCategoryModal');
+            showToast('Раздел успешно создан!', 'success');
+            await loadEquipmentTree();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    async function renameCategoryPrompt(id, currentName) {
+        const newName = prompt('Новое название:', currentName);
+        if (!newName || newName.trim() === currentName || !newName.trim()) return;
+
+        try {
+            const res = await authFetch (`/api/v1/admin/equipment/${id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: newName.trim() })
+            });
+
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+
+            showToast('Переименовано!', 'success');
+            await loadEquipmentTree();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    async function deleteCategoryPrompt(id, name) {
+        if (!confirm(`Удалить «${name}»?\n\nВНИМАНИЕ: Удалятся все вложенные подразделы и оборудование!\nСвязанные деталировки будут отвязаны.`)) return;
+
+        try {
+            const res = await authFetch (`/api/v1/admin/equipment/${id}`, {
+                method: 'DELETE'
+            });
+
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+
+            showToast('Раздел удалён', 'success');
+
+            if (currentEquipment && currentEquipment.id === id) {
+                currentEquipment = null;
+                currentNode = null;
+                document.getElementById('nodesHeader').textContent = '2. Деталировки';
+                document.getElementById('equipInfoBlock').style.display = 'none';
+                document.getElementById('nodesActions').style.display = 'none';
+                document.getElementById('nodesList').innerHTML = '<p class="placeholder">Выберите оборудование слева</p>';
+                document.getElementById('editorCol').innerHTML = '<p class="placeholder">Выберите узел для редактирования</p>';
+            }
+
+            await loadEquipmentTree();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    // ==========================================
+    // 3. Выбор оборудования + Редактирование фото/описания
+    // ==========================================
+    async function selectEquipment(equip) {
+        currentEquipment = equip;
+        currentNode = null;
+        document.getElementById('nodesHeader').textContent = equip.name;
+        document.getElementById('nodesActions').style.display = 'block';
+        document.getElementById('editorCol').innerHTML = '<p class="placeholder">Выберите узел для редактирования</p>';
+
+        renderEquipInfoBlock();
+        loadEquipmentNodes(equip.id);
+    }
+
+    function renderEquipInfoBlock() {
+        if (!currentEquipment) return;
+        const block = document.getElementById('equipInfoBlock');
+        block.style.display = 'block';
+
+        document.getElementById('equipInfoName').textContent = currentEquipment.name;
+        document.getElementById('equipInfoDesc').textContent = currentEquipment.description || 'Описание не заполнено';
+
+        const thumbBox = document.getElementById('equipThumbBox');
+        if (currentEquipment.image) {
+            thumbBox.innerHTML = `<img src="/images/equipment/${escapeHtml(currentEquipment.image)}" alt="${escapeHtml(currentEquipment.name)}">`;
+        } else {
+            thumbBox.innerHTML = '📦';
+        }
+    }
+
+    function openEditEquipmentModal() {
+        if (!currentEquipment) return;
+        document.getElementById('editEquipName').value = currentEquipment.name || '';
+        document.getElementById('editEquipDesc').value = currentEquipment.description || '';
+        document.getElementById('editEquipFileInput').value = '';
+
+        const prevBox = document.getElementById('editEquipCurrentImgPreview');
+        if (currentEquipment.image) {
+            prevBox.innerHTML = `
+                <img src="/images/equipment/${escapeHtml(currentEquipment.image)}" style="max-height: 120px; max-width: 100%; border-radius: 4px;">
+                <div style="font-size: 11px; color: #64748b; margin-top: 4px;">Текущий файл: ${escapeHtml(currentEquipment.image)}</div>
+            `;
+        } else {
+            prevBox.innerHTML = '<span style="font-size: 12px; color: #94a3b8;">Фотография ещё не загружена</span>';
+        }
+
+        openModal('editEquipmentModal');
+    }
+
+    async function submitSaveEquipmentDetails() {
+        if (!currentEquipment) return;
+        const name = document.getElementById('editEquipName').value.trim();
+        const description = document.getElementById('editEquipDesc').value.trim();
+        const fileInput = document.getElementById('editEquipFileInput');
+
+        if (!name) {
+            showToast('Введите название модели', 'error');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('name', name);
+        formData.append('description', description);
+        if (fileInput.files[0]) {
+            formData.append('file', fileInput.files[0]);
+        }
+
+        const btn = document.getElementById('btnSaveEquipDetails');
+        btn.disabled = true;
+        btn.textContent = 'Сохранение...';
+
+        try {
+            const res = await authFetch (`/api/v1/admin/equipment/${currentEquipment.id}/details`, {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text || 'Ошибка ' + res.status);
+            }
+
+            const updatedData = await res.json().catch(() => null);
+
+            currentEquipment.name = name;
+            currentEquipment.description = description;
+            if (updatedData && updatedData.image) {
+                currentEquipment.image = updatedData.image;
+            }
+
+            closeModal('editEquipmentModal');
+            showToast('Данные оборудования успешно обновлены!', 'success');
+
+            renderEquipInfoBlock();
+            document.getElementById('nodesHeader').textContent = name;
+            await loadEquipmentTree();
+        } catch (err) {
+            showToast(err.message, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = '💾 Сохранить изменения';
+        }
+    }
+
+    // ==========================================
+    // 4. Узлы выбранного оборудования (с Drag & Drop)
+    // ==========================================
+    async function loadEquipmentNodes(equipmentId) {
+        const listEl = document.getElementById('nodesList');
+        listEl.innerHTML = '<p class="placeholder">Загрузка узлов...</p>';
+
+        try {
+            const res = await fetch(`/api/v1/getNodes/${equipmentId}?t=${Date.now()}`, {
+                cache: 'no-store'
+            });
+
+            if (!res.ok) {
+                if (res.status === 404) {
+                    listEl.innerHTML = '<p class="placeholder">Узлы не найдены</p>';
+                    return;
+                }
+                throw new Error('Ошибка ' + res.status);
+            }
+
+            const nodes = await res.json();
+            if (!nodes || nodes.length === 0) {
+                listEl.innerHTML = '<p class="placeholder">К этому оборудованию ещё не привязаны узлы</p>';
+                return;
+            }
+
+            listEl.innerHTML = '';
+            nodes.forEach((n, idx) => {
+                const nodeId = n.nodeId ?? n.id;
+                const nodeName = n.nodeName ?? n.name;
+
+                const card = document.createElement('div');
+                card.className = 'node-card' + (currentNode && (currentNode.id === nodeId) ? ' active' : '');
+                card.setAttribute('draggable', 'true');
+                card.setAttribute('data-node-id', String(nodeId));
+
+                card.innerHTML = `
+                    <span class="node-card-drag-handle" title="Зажмите и перетащите для смены порядка узлов">⠿</span>
+                    <div class="node-card-body">
+                        <div class="node-card-title">${escapeHtml(nodeName)}</div>
+                        <div style="font-size: 11px; color: #94a3b8;">
+                            Позиция: <b>${idx + 1}</b> • ID: ${nodeId}
+                        </div>
+                    </div>
+                    <button class="node-card-unlink" title="Отвязать узел от этой модели" onclick="unlinkNode(event, ${nodeId})">✕</button>
+                `;
+
+                card.onclick = () => {
+                    document.querySelectorAll('.node-card').forEach(c => c.classList.remove('active'));
+                    card.classList.add('active');
+                    openNodeEditor(nodeId);
+                };
+
+                listEl.appendChild(card);
+            });
+
+            setupNodesDragAndDrop();
+
+        } catch (err) {
+            listEl.innerHTML = `<p style="color:red; font-size:12px;">Ошибка: ${err.message}</p>`;
+        }
+    }
+
+    let draggedNodeCard = null;
+
+    function setupNodesDragAndDrop() {
+        const container = document.getElementById('nodesList');
+        const cards = container.querySelectorAll('.node-card');
+
+        cards.forEach(card => {
+            card.addEventListener('dragstart', (e) => {
+                draggedNodeCard = card;
+                card.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', card.getAttribute('data-node-id'));
+            });
+
+            card.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (!draggedNodeCard || draggedNodeCard === card) return;
+
+                const rect = card.getBoundingClientRect();
+                const midY = rect.top + rect.height / 2;
+
+                cards.forEach(c => c.classList.remove('drag-over-top', 'drag-over-bottom'));
+                if (e.clientY < midY) {
+                    card.classList.add('drag-over-top');
+                } else {
+                    card.classList.add('drag-over-bottom');
+                }
+            });
+
+            card.addEventListener('dragleave', () => {
+                card.classList.remove('drag-over-top', 'drag-over-bottom');
+            });
+
+            card.addEventListener('drop', async (e) => {
+                e.preventDefault();
+                card.classList.remove('drag-over-top', 'drag-over-bottom');
+                if (!draggedNodeCard || draggedNodeCard === card) return;
+
+                const rect = card.getBoundingClientRect();
+                const midY = rect.top + rect.height / 2;
+
+                if (e.clientY < midY) {
+                    container.insertBefore(draggedNodeCard, card);
+                } else {
+                    container.insertBefore(draggedNodeCard, card.nextSibling);
+                }
+
+                await handleNodesReordered();
+            });
+
+            card.addEventListener('dragend', () => {
+                cards.forEach(c => c.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom'));
+                draggedNodeCard = null;
+            });
+        });
+    }
+
+    async function handleNodesReordered() {
+        const container = document.getElementById('nodesList');
+        const cards = container.querySelectorAll('.node-card');
+        const orderedNodeIds = [];
+
+        cards.forEach((card, index) => {
+            const posBadge = card.querySelector('.node-card-body b');
+            if (posBadge) posBadge.textContent = index + 1;
+            orderedNodeIds.push(parseInt(card.getAttribute('data-node-id')));
+        });
+
+        try {
+            const res = await authFetch (`/api/v1/admin/equipment/${currentEquipment.id}/nodes/reorder`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(orderedNodeIds)
+            });
+
+            if (res.ok) {
+                showToast('Порядок (вес) узлов сохранён!', 'success');
+            } else {
+                showToast('Ошибка сохранения порядка: ' + res.status, 'error');
+                loadEquipmentNodes(currentEquipment.id);
+            }
+        } catch (err) {
+            showToast('Сетевая ошибка сохранения порядка', 'error');
+            loadEquipmentNodes(currentEquipment.id);
+        }
+    }
+
+    // ==========================================
+    // 5. Создание / Привязка / Отвязка узла
+    // ==========================================
+    function openCreateNodeModal() {
+        document.getElementById('newNodeName').value = '';
+        document.getElementById('newNodeImage').value = '';
+        openModal('createNodeModal');
+    }
+
+    async function submitCreateNode() {
+        const name = document.getElementById('newNodeName').value.trim();
+        const fileInput = document.getElementById('newNodeImage');
+
+        if (!name) {
+            showToast('Введите название узла', 'error');
+            return;
+        }
+
+        const formData = new FormData();
+        formData.append('name', name);
+        if (fileInput.files[0]) {
+            formData.append('file', fileInput.files[0]);
+        }
+
+        try {
+            const res = await authFetch (`/api/v1/admin/equipment/${currentEquipment.id}/nodes`, {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text || 'Ошибка ' + res.status);
+            }
+
+            closeModal('createNodeModal');
+            showToast('Узел успешно создан и привязан!', 'success');
+            loadEquipmentNodes(currentEquipment.id);
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    let selectedNodeToLink = null;
+    let linkNodeDebounceTimer;
+
+    function openLinkNodeModal() {
+        selectedNodeToLink = null;
+        document.getElementById('linkNodeSearchInput').value = '';
+        document.getElementById('selectedNodeToLinkInfo').style.display = 'none';
+        document.getElementById('btnSubmitLinkNode').disabled = true;
+        openModal('linkNodeModal');
+        setupLinkNodeSearch();
+    }
+
+    function setupLinkNodeSearch() {
+        const input = document.getElementById('linkNodeSearchInput');
+        const dropdown = document.getElementById('linkNodeSearchDropdown');
+
+        input.oninput = (e) => {
+            clearTimeout(linkNodeDebounceTimer);
+            const query = e.target.value.trim();
+            if (query.length < 2) {
+                dropdown.style.display = 'none';
+                return;
+            }
+
+            linkNodeDebounceTimer = setTimeout(async () => {
+                try {
+                    const res = await fetch('/api/v1/admin/nodes/search?query=' + encodeURIComponent(query));
+                    if (!res.ok) return;
+                    const nodes = await res.json();
+
+                    if (!nodes || nodes.length === 0) {
+                        dropdown.innerHTML = '<div class="autocomplete-item" style="color:#94a3b8;">Узлы не найдены</div>';
+                        dropdown.style.display = 'block';
+                        return;
+                    }
+
+                    dropdown.innerHTML = nodes.map(n => `
+                        <div class="autocomplete-item" onclick="chooseNodeToLink(${n.id}, '${escapeHtml(n.name)}')">
+                            <div><strong>${escapeHtml(n.name)}</strong></div>
+                            <div class="art">ID: ${n.id} ${n.image ? '• Есть чертёж' : '• Без чертежа'}</div>
+                        </div>
+                    `).join('');
+                    dropdown.style.display = 'block';
+                } catch (err) {
+                    console.error('Ошибка поиска узлов:', err);
+                }
+            }, 300);
+        };
+    }
+
+    function chooseNodeToLink(id, name) {
+        selectedNodeToLink = { id, name };
+        document.getElementById('linkNodeSearchInput').value = name;
+        document.getElementById('linkNodeSearchDropdown').style.display = 'none';
+        document.getElementById('selectedNodeToLinkName').textContent = name;
+        document.getElementById('selectedNodeToLinkId').textContent = id;
+        document.getElementById('selectedNodeToLinkInfo').style.display = 'block';
+        document.getElementById('btnSubmitLinkNode').disabled = false;
+    }
+
+    async function submitLinkNode() {
+        if (!selectedNodeToLink) {
+            showToast('Выберите узел из поиска', 'error');
+            return;
+        }
+
+        try {
+            const res = await authFetch (`/api/v1/admin/equipment/${currentEquipment.id}/nodes/${selectedNodeToLink.id}`, {
+                method: 'POST'
+            });
+
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text || 'Ошибка привязки ' + res.status);
+            }
+
+            closeModal('linkNodeModal');
+            showToast(`Узел «${selectedNodeToLink.name}» успешно привязан!`, 'success');
+            loadEquipmentNodes(currentEquipment.id);
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    async function unlinkNode(event, nodeId) {
+        event.stopPropagation();
+        if (!confirm(`Отвязать узел #${nodeId} от текущей модели?\n(Сам узел в базе останется)`)) return;
+
+        try {
+            const res = await authFetch (`/api/v1/admin/equipment/${currentEquipment.id}/nodes/${nodeId}`, {
+                method: 'DELETE'
+            });
+
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+
+            showToast('Узел отвязан от оборудования', 'success');
+            if (currentNode && (currentNode.id === nodeId)) {
+                document.getElementById('editorCol').innerHTML = '<p class="placeholder">Выберите узел для редактирования</p>';
+                currentNode = null;
+            }
+            loadEquipmentNodes(currentEquipment.id);
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    // ==========================================
+    // 6. Редактор деталей узла
+    // ==========================================
+    async function openNodeEditor(nodeId) {
+        const col = document.getElementById('editorCol');
+        col.innerHTML = '<p class="placeholder">Загрузка деталей узла...</p>';
+
+        try {
+            const res = await fetch('/api/v1/getNodeParts/' + nodeId);
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+
+            const data = await res.json();
+            currentNode = {
+                id: nodeId,
+                name: data.nodeName ?? data.name,
+                image: data.nodeImage ?? data.image,
+                parts: data.partList ?? data.parts ?? []
+            };
+
+            currentNode.parts.sort((a, b) => {
+                const numA = a.numberOnScheme ?? a.schemeNumber ?? 0;
+                const numB = b.numberOnScheme ?? b.schemeNumber ?? 0;
+                return numA - numB;
+            });
+
+            renderEditorView();
+        } catch (err) {
+            col.innerHTML = `<p style="color:red;">Ошибка загрузки узла: ${err.message}</p>`;
+        }
+    }
+
+    function renderEditorView() {
+        const col = document.getElementById('editorCol');
+
+        col.innerHTML = `
+            <div class="editor-box">
+                <div class="editor-top">
+                    <div>
+                        <div id="nodeTitleDisplayWrapper" style="display: flex; align-items: center; gap: 8px;">
+                            <h2 id="nodeTitleDisplay" style="margin:0; font-size:18px;">${escapeHtml(currentNode.name)}</h2>
+                            <button class="btn btn-secondary" style="padding: 3px 7px; font-size: 12px;" title="Переименовать узел" onclick="startRenameNode()">✏️</button>
+                        </div>
+
+                        <div id="nodeRenameBox" style="display: none; align-items: center; gap: 8px; margin-top: 4px;">
+                            <input type="text" id="nodeRenameInput" style="padding: 4px 8px; font-size: 15px; border: 1px solid #3b82f6; border-radius: 4px; width: 260px;">
+                            <button class="btn btn-success" style="padding: 5px 10px; font-size: 12px;" onclick="saveNodeRename()">💾 Сохранить</button>
+                            <button class="btn btn-secondary" style="padding: 5px 10px; font-size: 12px;" onclick="cancelNodeRename()">Отмена</button>
+                        </div>
+
+                        <div style="font-size:12px; color:#64748b; margin-top: 4px;">ID деталировки: ${currentNode.id}</div>
+                    </div>
+
+                    <button class="btn btn-danger" onclick="deleteNodeEntirely(${currentNode.id})">🗑️ Удалить узел навсегда</button>
+                </div>
+
+                <div class="scheme-preview">
+                    ${currentNode.image ? `
+                        <img src="/images/${currentNode.image}" alt="${escapeHtml(currentNode.name)}">
+                    ` : `
+                        <div style="color: #94a3b8; padding: 20px;">Изображение чертежа ещё не загружено</div>
+                    `}
+                    <div style="margin-top: 14px;">
+                        <input type="file" id="changeSchemeFileInput" accept="image/*" style="display:none;" onchange="uploadNodeImage(this)">
+                        <button class="btn btn-secondary" onclick="document.getElementById('changeSchemeFileInput').click()">
+                            📷 ${currentNode.image ? 'Заменить картинку схемы' : 'Загрузить картинку схемы'}
+                        </button>
+                    </div>
+                </div>
+
+                <h3 style="font-size: 15px; margin-bottom: 10px;">Добавить запчасть на схему</h3>
+                <div class="add-part-form">
+                    <div class="input-group autocomplete-wrapper">
+                        <label>Поиск запчасти из part_list (добавится в конец списка)</label>
+                        <input type="text" id="partSearchInput" placeholder="Введите название или артикул..." autocomplete="off">
+                        <div class="autocomplete-dropdown" id="searchDropdown"></div>
+                    </div>
+                    <div style="padding-top: 19px;">
+                        <button class="btn btn-success" style="width: 100%; height: 36px;" onclick="submitAddPartToNode()">+ Добавить</button>
+                    </div>
+                </div>
+
+                <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom: 10px;">
+                    <h3 style="font-size: 15px; margin:0;">Запчасти в этой деталировке (${currentNode.parts.length})</h3>
+                    <span style="font-size: 12px; color: #64748b;">💡 Перетаскивайте строки за ⠿ для смены номеров</span>
+                </div>
+
+                <table class="parts-table" id="partsTable">
+                    <thead>
+                        <tr>
+                            <th style="width: 36px; text-align: center;"></th>
+                            <th style="width: 90px; text-align: center;">Позиция</th>
+                            <th>Артикул</th>
+                            <th>Наименование детали</th>
+                            <th>Цена</th>
+                            <th style="width: 80px; text-align: right;">Действия</th>
+                        </tr>
+                    </thead>
+                    <tbody id="partsTableBody">
+                        ${currentNode.parts.length === 0 ? `
+                            <tr><td colspan="6" style="text-align:center; color:#94a3b8; padding:20px;">Нет привязанных запчастей</td></tr>
+                        ` : currentNode.parts.map(p => {
+            const partId = p.partId ?? p.id;
+            const schemeNum = p.numberOnScheme ?? p.schemeNumber ?? '—';
+            const article = p.partArticle ?? p.article ?? '—';
+            const name = p.partName ?? p.name ?? '';
+            const price = (p.partPrice ?? p.price ?? 0).toLocaleString('ru-RU');
+
+            return `
+                                <tr class="draggable-row" draggable="true" data-part-id="${partId}">
+                                    <td style="text-align: center;">
+                                        <span class="drag-handle" title="Зажмите и перетащите для смены порядка">⠿</span>
+                                    </td>
+                                    <td style="text-align: center;">
+                                        <span class="scheme-badge">${schemeNum}</span>
+                                    </td>
+                                    <td style="font-family: monospace; color: #64748b;">${article}</td>
+                                    <td><strong>${name}</strong></td>
+                                    <td style="color: #16a34a; font-weight: bold;">${price} ₽</td>
+                                    <td style="text-align: right;">
+                                        <button class="btn btn-danger" style="padding: 4px 8px; font-size: 11px;"
+                                            title="Отвязать деталь" onclick="removePartFromNode(${partId})">🗑️</button>
+                                    </td>
+                                </tr>
+                            `;
+        }).join('')}
+                    </tbody>
+                </table>
+            </div>
+        `;
+
+        setupPartAutocomplete();
+        setupDragAndDrop();
+    }
+
+    // ==========================================
+    // 7. Переименование узла
+    // ==========================================
+    function startRenameNode() {
+        document.getElementById('nodeTitleDisplayWrapper').style.display = 'none';
+        const box = document.getElementById('nodeRenameBox');
+        box.style.display = 'flex';
+        const input = document.getElementById('nodeRenameInput');
+        input.value = currentNode.name;
+        input.focus();
+    }
+
+    function cancelNodeRename() {
+        document.getElementById('nodeRenameBox').style.display = 'none';
+        document.getElementById('nodeTitleDisplayWrapper').style.display = 'flex';
+    }
+
+    async function saveNodeRename() {
+        const newName = document.getElementById('nodeRenameInput').value.trim();
+        if (!newName || newName === currentNode.name) {
+            cancelNodeRename();
+            return;
+        }
+
+        try {
+            const res = await authFetch (`/api/v1/admin/nodes/${currentNode.id}`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ name: newName })
+            });
+
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text || 'Ошибка ' + res.status);
+            }
+
+            currentNode.name = newName;
+            document.getElementById('nodeTitleDisplay').textContent = newName;
+            cancelNodeRename();
+            showToast('Название узла обновлено!', 'success');
+            loadEquipmentNodes(currentEquipment.id);
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    // ==========================================
+    // 8. Загрузка / замена картинки схемы узла
+    // ==========================================
+    async function uploadNodeImage(fileInput) {
+        const file = fileInput.files[0];
+        if (!file) return;
+
+        const formData = new FormData();
+        formData.append('file', file);
+
+        try {
+            showToast('Загрузка изображения схемы...', 'info');
+
+            const res = await authFetch (`/api/v1/admin/nodes/${currentNode.id}/image`, {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text || 'Ошибка загрузки ' + res.status);
+            }
+
+            const data = await res.json().catch(() => null);
+            if (data && (data.image || data.nodeImage)) {
+                currentNode.image = data.image || data.nodeImage;
+            }
+
+            showToast('Картинка схемы успешно обновлена!', 'success');
+            openNodeEditor(currentNode.id);
+        } catch (err) {
+            showToast(err.message, 'error');
+        } finally {
+            fileInput.value = '';
+        }
+    }
+
+    // ==========================================
+    // 9. Drag & Drop для таблицы запчастей
+    // ==========================================
+    let draggedRow = null;
+
+    function setupDragAndDrop() {
+        const tbody = document.getElementById('partsTableBody');
+        if (!tbody) return;
+
+        const rows = tbody.querySelectorAll('.draggable-row');
+
+        rows.forEach(row => {
+            row.addEventListener('dragstart', (e) => {
+                draggedRow = row;
+                row.classList.add('dragging');
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', row.getAttribute('data-part-id'));
+            });
+
+            row.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                e.dataTransfer.dropEffect = 'move';
+                if (!draggedRow || draggedRow === row) return;
+
+                const rect = row.getBoundingClientRect();
+                const midY = rect.top + rect.height / 2;
+
+                rows.forEach(r => r.classList.remove('drag-over-top', 'drag-over-bottom'));
+                if (e.clientY < midY) {
+                    row.classList.add('drag-over-top');
+                } else {
+                    row.classList.add('drag-over-bottom');
+                }
+            });
+
+            row.addEventListener('dragleave', () => {
+                row.classList.remove('drag-over-top', 'drag-over-bottom');
+            });
+
+            row.addEventListener('drop', (e) => {
+                e.preventDefault();
+                row.classList.remove('drag-over-top', 'drag-over-bottom');
+                if (!draggedRow || draggedRow === row) return;
+
+                const rect = row.getBoundingClientRect();
+                const midY = rect.top + rect.height / 2;
+
+                if (e.clientY < midY) {
+                    tbody.insertBefore(draggedRow, row);
+                } else {
+                    tbody.insertBefore(draggedRow, row.nextSibling);
+                }
+
+                handleRowsReordered();
+            });
+
+            row.addEventListener('dragend', () => {
+                rows.forEach(r => r.classList.remove('dragging', 'drag-over-top', 'drag-over-bottom'));
+                draggedRow = null;
+            });
+        });
+    }
+
+    async function handleRowsReordered() {
+        const tbody = document.getElementById('partsTableBody');
+        const rows = tbody.querySelectorAll('.draggable-row');
+        const orderedPartIds = [];
+
+        rows.forEach((row, index) => {
+            row.querySelector('.scheme-badge').textContent = index + 1;
+            orderedPartIds.push(parseInt(row.getAttribute('data-part-id')));
+        });
+
+        try {
+            const res = await authFetch (`/api/v1/admin/nodes/${currentNode.id}/parts/reorder`, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(orderedPartIds)
+            });
+
+            if (res.ok) {
+                showToast('Порядок запчастей сохранён!', 'success');
+            } else {
+                showToast('Ошибка сохранения порядка: ' + res.status, 'info');
+            }
+        } catch (err) {
+            showToast('Порядок изменён локально', 'info');
+        }
+    }
+
+    // ==========================================
+    // 10. Поиск и добавление запчастей
+    // ==========================================
+    let debounceTimer;
+    function setupPartAutocomplete() {
+        const input = document.getElementById('partSearchInput');
+        const dropdown = document.getElementById('searchDropdown');
+
+        input.addEventListener('input', (e) => {
+            clearTimeout(debounceTimer);
+            selectedPartToAdd = null;
+            const query = e.target.value.trim();
+
+            if (query.length < 2) {
+                dropdown.style.display = 'none';
+                return;
+            }
+
+            debounceTimer = setTimeout(async () => {
+                try {
+                    const res = await fetch('/api/v1/admin/parts/search?query=' + encodeURIComponent(query));
+                    if (!res.ok) return;
+                    const items = await res.json();
+
+                    if (!items || items.length === 0) {
+                        dropdown.innerHTML = '<div class="autocomplete-item" style="color:#94a3b8;">Ничего не найдено</div>';
+                        dropdown.style.display = 'block';
+                        return;
+                    }
+
+                    dropdown.innerHTML = items.map(item => `
+                        <div class="autocomplete-item" onclick="choosePart(${item.id}, '${escapeHtml(item.name)}', '${escapeHtml(item.article || '')}')">
+                            <span class="price">${item.price ? item.price.toLocaleString('ru-RU') + ' ₽' : ''}</span>
+                            <div><strong>${escapeHtml(item.name)}</strong></div>
+                            <div class="art">Арт: ${escapeHtml(item.article || 'б/а')} (ID: ${item.id})</div>
+                        </div>
+                    `).join('');
+                    dropdown.style.display = 'block';
+                } catch (err) {
+                    console.error('Ошибка поиска запчастей:', err);
+                }
+            }, 300);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (!e.target.closest('.autocomplete-wrapper')) {
+                dropdown.style.display = 'none';
+            }
+        });
+    }
+
+    function choosePart(id, name, article) {
+        selectedPartToAdd = { id, name, article };
+        document.getElementById('partSearchInput').value = `[${article}] ${name}`;
+        document.getElementById('searchDropdown').style.display = 'none';
+    }
+
+    async function submitAddPartToNode() {
+        if (!selectedPartToAdd) {
+            showToast('Выберите запчасть из выпадающего поиска', 'error');
+            return;
+        }
+
+        try {
+            const res = await authFetch (`/api/v1/admin/nodes/${currentNode.id}/parts/${selectedPartToAdd.id}`, {
+                method: 'POST'
+            });
+
+            if (!res.ok) {
+                const text = await res.text();
+                throw new Error(text || 'Ошибка добавления ' + res.status);
+            }
+
+            showToast('Деталь успешно добавлена в деталировку', 'success');
+            selectedPartToAdd = null;
+            document.getElementById('partSearchInput').value = '';
+            openNodeEditor(currentNode.id);
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    async function removePartFromNode(partId) {
+        if (!confirm('Отвязать эту деталь от схемы узла?')) return;
+
+        try {
+            const deleteRes = await authFetch (`/api/v1/admin/nodes/${currentNode.id}/parts/${partId}`, {
+                method: 'DELETE'
+            });
+
+            if (!deleteRes.ok) throw new Error('Ошибка удаления ' + deleteRes.status);
+
+            const remainingPartIds = (currentNode.parts || [])
+                .map(p => p.partId ?? p.id)
+                .filter(id => id !== partId);
+
+            if (remainingPartIds.length > 0) {
+                await authFetch (`/api/v1/admin/nodes/${currentNode.id}/parts/reorder`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(remainingPartIds)
+                }).catch(err => console.warn('Не удалось обновить порядок после удаления', err));
+            }
+
+            showToast('Деталь удалена, порядок обновлён', 'success');
+            openNodeEditor(currentNode.id);
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    async function deleteNodeEntirely(nodeId) {
+        if (!confirm(`Вы действительно хотите БЕЗВОЗВРАТНО удалить узел #${nodeId}?\nОн удалится из всех привязанных моделей оборудования.`)) return;
+
+        try {
+            const res = await authFetch (`/api/v1/admin/nodes/${nodeId}`, {
+                method: 'DELETE'
+            });
+
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+
+            showToast('Узел полностью удалён', 'success');
+            currentNode = null;
+            document.getElementById('editorCol').innerHTML = '<p class="placeholder">Выберите узел для редактирования</p>';
+            loadEquipmentNodes(currentEquipment.id);
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    // ==========================================
+    // 11. Управление Пользователями (Пагинация + Серверный поиск)
+    // ==========================================
+    function openUsersModal() {
+        openModal('usersModal');
+        currentUsersPage = 0;
+        currentUsersSearchQuery = '';
+        document.getElementById('usersSearchInput').value = '';
+        loadUsersPage();
+    }
+
+    function handleUserSearchInput() {
+        clearTimeout(userSearchDebounceTimer);
+        userSearchDebounceTimer = setTimeout(() => {
+            currentUsersSearchQuery = document.getElementById('usersSearchInput').value.trim();
+            currentUsersPage = 0; // Сброс на 1-ю страницу при новом поиске
+            loadUsersPage();
+        }, 350);
+    }
+
+    function changeUsersPageSize(newSize) {
+        currentUsersSize = parseInt(newSize, 10) || 10;
+        currentUsersPage = 0;
+        loadUsersPage();
+    }
+
+    function goToUsersPage(page) {
+        if (page < 0) return;
+        if (currentUsersTotalPages > 0 && page >= currentUsersTotalPages) return;
+        currentUsersPage = page;
+        loadUsersPage();
+    }
+
+    async function loadUsersPage() {
+        const tbody = document.getElementById('usersTableBody');
+        tbody.innerHTML = '<tr><td colspan="6" class="placeholder">Загрузка пользователей...</td></tr>';
+
+        const url = `/api/v1/admin/users?page=${currentUsersPage}&size=${currentUsersSize}&query=${encodeURIComponent(currentUsersSearchQuery)}`;
+
+        try {
+            const res = await authFetch(url);
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+            const pageData = await res.json();
+
+            // 1. Извлекаем массив пользователей:
+            // Поддержка Spring HATEOAS PagedModel (_embedded.userDtoList / _embedded.users), Spring Data Page (content) или плоского массива
+            let users = [];
+            if (pageData._embedded) {
+                // Ищем первый попавшийся массив внутри _embedded
+                const keys = Object.keys(pageData._embedded);
+                if (keys.length > 0 && Array.isArray(pageData._embedded[keys[0]])) {
+                    users = pageData._embedded[keys[0]];
+                }
+            } else if (pageData.content && Array.isArray(pageData.content)) {
+                users = pageData.content;
+            } else if (Array.isArray(pageData)) {
+                users = pageData;
+            }
+
+            // 2. Извлекаем метаданные пагинации:
+            // В Spring HATEOAS PagedModel они лежат внутри объекта pageData.page!
+            const hateoasPage = pageData.page || {};
+
+            const totalElements = (hateoasPage.totalElements !== undefined)
+                ? hateoasPage.totalElements
+                : ((pageData.totalElements !== undefined) ? pageData.totalElements : users.length);
+
+            if (hateoasPage.totalPages !== undefined) {
+                currentUsersTotalPages = hateoasPage.totalPages;
+            } else if (pageData.totalPages !== undefined) {
+                currentUsersTotalPages = pageData.totalPages;
+            } else {
+                currentUsersTotalPages = Math.ceil(totalElements / currentUsersSize) || 1;
+            }
+
+            // Номер текущей страницы от бэкенда
+            if (hateoasPage.number !== undefined) {
+                currentUsersPage = hateoasPage.number;
+            } else if (pageData.number !== undefined) {
+                currentUsersPage = pageData.number;
+            }
+
+            currentUsersPageData = users; // Кэш для формы редактирования
+
+            renderUsersTable(users);
+            renderUsersPagination(totalElements);
+
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="6" style="color:red; text-align:center; padding:20px;">Не удалось загрузить пользователей: ${err.message}</td></tr>`;
+        }
+    }
+
+    function renderUsersTable(users) {
+        const tbody = document.getElementById('usersTableBody');
+
+        if (!users || users.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="6" class="placeholder">Пользователи не найдены</td></tr>';
+            return;
+        }
+        tbody.innerHTML = users.map(u => `
+    <tr>
+        <td style="color:#64748b; font-weight:bold;">${u.id}</td>
+        <td>
+            <strong>${escapeHtml(u.name || '—')}</strong>
+
+            <!-- Блок с ИНН и КПП -->
+            ${u.inn ? `
+                <div style="font-size: 11px; color: #475569; margin-top: 2px;">
+                    ИНН: <span style="font-family: monospace; font-weight: 600;">${escapeHtml(u.inn)}</span>
+                    ${u.kpp ? ` • КПП: <span style="font-family: monospace;">${escapeHtml(u.kpp)}</span>` : ''}
+                </div>
+            ` : ''}
+
+            <!-- Юридический адрес (серым шрифтом) -->
+            ${u.legalAddress ? `
+                <div style="font-size: 11px; color: #94a3b8; margin-top: 2px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;"
+                     title="${escapeHtml(u.legalAddress)}">
+                    📍 ${escapeHtml(u.legalAddress)}
+                </div>
+            ` : ''}
+        </td>
+        <td><code>${escapeHtml(u.login || '—')}</code></td>
+        <td>${escapeHtml(u.email || '—')}</td>
+        <td>${escapeHtml(u.phone || '—')}</td>
+        <td style="text-align: right; white-space:nowrap;">
+            <button class="btn btn-secondary" style="padding: 4px 8px; font-size: 11px;" title="Редактировать" onclick="openEditUserModal(${u.id})">✏️</button>
+            <button class="btn btn-danger" style="padding: 4px 8px; font-size: 11px;" title="Удалить" onclick="deleteUserPrompt(${u.id}, '${escapeHtml(u.name || u.login)}')">🗑️</button>
+        </td>
+    </tr>
+`).join('');
+    }
+
+    function renderUsersPagination(totalElements) {
+        const infoEl = document.getElementById('usersPageInfo');
+        const buttonsContainer = document.getElementById('usersPageButtons');
+        const btnPrev = document.getElementById('btnPrevUsersPage');
+        const btnNext = document.getElementById('btnNextUsersPage');
+
+        // Расчет отображаемого диапазона "Показано 1–2 из 5"
+        const from = totalElements === 0 ? 0 : (currentUsersPage * currentUsersSize + 1);
+        const to = Math.min((currentUsersPage + 1) * currentUsersSize, totalElements);
+        const totalPagesSafe = Math.max(currentUsersTotalPages, 1);
+
+        infoEl.textContent = `Показано ${from}–${to} из ${totalElements} пользователей (Стр. ${currentUsersPage + 1} из ${totalPagesSafe})`;
+
+        // Состояние стрелок Назад / Вперёд
+        btnPrev.disabled = (currentUsersPage <= 0);
+        btnNext.disabled = (currentUsersPage >= totalPagesSafe - 1 || totalElements === 0);
+
+        // Генерация кнопок с номерами страниц 1, 2, 3...
+        buttonsContainer.innerHTML = '';
+        if (totalPagesSafe > 1) {
+            let startPage = Math.max(0, currentUsersPage - 2);
+            let endPage = Math.min(totalPagesSafe - 1, currentUsersPage + 2);
+
+            for (let i = startPage; i <= endPage; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'pagination-btn' + (i === currentUsersPage ? ' active' : '');
+                btn.textContent = (i + 1);
+                btn.onclick = () => goToUsersPage(i);
+                buttonsContainer.appendChild(btn);
+            }
+        }
+    }
+
+    function openCreateUserModal() {
+        document.getElementById('userFormTitle').textContent = '➕ Создание нового пользователя';
+        document.getElementById('userFormId').value = '';
+        document.getElementById('userFormName').value = '';
+
+        // Очищаем новые поля:
+        document.getElementById('userFormInn').value = '';
+        document.getElementById('userFormKpp').value = '';
+        document.getElementById('userFormLegalAddress').value = '';
+
+        document.getElementById('userFormLogin').value = '';
+        document.getElementById('userFormEmail').value = '';
+        document.getElementById('userFormPhone').value = '';
+        document.getElementById('userFormPassword').value = '';
+        document.getElementById('userFormPassLabel').textContent = 'Пароль *';
+        document.getElementById('userFormPassword').required = true;
+        document.getElementById('userFormPassHint').style.display = 'none';
+
+        openModal('userFormModal');
+        setTimeout(() => document.getElementById('userFormName').focus(), 100);
+    }
+
+    function openEditUserModal(userId) {
+        const user = currentUsersPageData.find(u => u.id === userId);
+        if (!user) return;
+
+        document.getElementById('userFormTitle').textContent = `✏️ Редактирование пользователя #${user.id}`;
+        document.getElementById('userFormId').value = user.id;
+        document.getElementById('userFormName').value = user.name || '';
+
+        // Заполняем новые поля из данных пользователя:
+        document.getElementById('userFormInn').value = user.inn || '';
+        document.getElementById('userFormKpp').value = user.kpp || '';
+        document.getElementById('userFormLegalAddress').value = user.legalAddress || '';
+
+        document.getElementById('userFormLogin').value = user.login || '';
+        document.getElementById('userFormEmail').value = user.email || '';
+        document.getElementById('userFormPhone').value = user.phone || '';
+        document.getElementById('userFormPassword').value = '';
+        document.getElementById('userFormPassLabel').textContent = 'Новый пароль';
+        document.getElementById('userFormPassword').required = false;
+        document.getElementById('userFormPassHint').style.display = 'block';
+
+        openModal('userFormModal');
+    }
+
+    async function submitSaveUser() {
+        const id = document.getElementById('userFormId').value;
+        const name = document.getElementById('userFormName').value.trim();
+        const inn = document.getElementById('userFormInn').value.trim();
+        const kpp = document.getElementById('userFormKpp').value.trim();
+        const legalAddress = document.getElementById('userFormLegalAddress').value.trim();
+        const login = document.getElementById('userFormLogin').value.trim();
+        const email = document.getElementById('userFormEmail').value.trim();
+        const phone = document.getElementById('userFormPhone').value.trim();
+        const password = document.getElementById('userFormPassword').value;
+
+        // Валидация обязательных полей (ИНН теперь тоже обязателен!)
+        if (!name || !login || !email || !inn) {
+            showToast('Заполните обязательные поля: Имя/Организация, ИНН, Логин, Email', 'error');
+            return;
+        }
+
+        if (!id && (!password || password.length < 6)) {
+            showToast('Для нового пользователя пароль обязателен (мин. 6 символов)', 'error');
+            return;
+        }
+
+        // Собираем тело запроса
+        const payload = {
+            name,
+            login,
+            email,
+            phone,
+            inn,
+            kpp: kpp || null, // Если пусто — шлем null
+            legalAddress: legalAddress || null
+        };
+
+        if (password) {
+            if (password.length < 6) {
+                showToast('Пароль должен содержать минимум 6 символов', 'error');
+                return;
+            }
+            payload.password = password;
+        }
+
+        const isEdit = Boolean(id);
+        const url = isEdit ? `/api/v1/admin/users/${id}` : '/api/v1/admin/users';
+        const method = isEdit ? 'PUT' : 'POST';
+
+        const btn = document.getElementById('btnSaveUser');
+        btn.disabled = true;
+        btn.textContent = 'Сохранение...';
+
+        try {
+            const res = await authFetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json'},
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => null);
+                throw new Error(errData?.message || ('Ошибка ' + res.status));
+            }
+
+            closeModal('userFormModal');
+            showToast(isEdit ? 'Данные пользователя обновлены!' : 'Пользователь успешно создан!', 'success');
+            await loadUsersPage();
+        } catch (err) {
+            showToast(err.message, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Сохранить';
+        }
+    }
+
+    async function deleteUserPrompt(userId, name) {
+        if (!confirm(`Вы действительно хотите удалить пользователя «${name}» (ID: ${userId})?`)) {
+            return;
+        }
+
+        try {
+            const res = await authFetch (`/api/v1/admin/users/${userId}`, {
+                method: 'DELETE'
+            });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => null);
+                throw new Error(errData?.message || ('Ошибка ' + res.status));
+            }
+
+            showToast('Пользователь успешно удалён', 'success');
+            await loadUsersPage();
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    // ==========================================
+    // 12. Справочник Запчастей (CRUD + Пагинация + Сироты)
+    // ==========================================
+    let currentPartsPage = 0;
+    let currentPartsSize = 10;
+    let currentPartsTotalPages = 1;
+    let currentPartsSearchQuery = '';
+    let currentPartsUnusedOnly = false;
+    let currentPartsPageData = [];
+    let partsSearchDebounceTimer = null;
+
+    function openPartsModal() {
+        openModal('partsModal');
+        currentPartsPage = 0;
+        currentPartsSearchQuery = '';
+        currentPartsUnusedOnly = false;
+        document.getElementById('partsSearchInput').value = '';
+        document.getElementById('partsUnusedOnlyCheckbox').checked = false;
+        loadPartsPage();
+    }
+
+    function handlePartSearchInput() {
+        clearTimeout(partsSearchDebounceTimer);
+        partsSearchDebounceTimer = setTimeout(() => {
+            currentPartsSearchQuery = document.getElementById('partsSearchInput').value.trim();
+            currentPartsPage = 0;
+            loadPartsPage();
+        }, 350);
+    }
+
+    function togglePartsUnusedFilter() {
+        currentPartsUnusedOnly = document.getElementById('partsUnusedOnlyCheckbox').checked;
+        currentPartsPage = 0;
+        loadPartsPage();
+    }
+
+    function changePartsPageSize(newSize) {
+        currentPartsSize = parseInt(newSize, 10) || 10;
+        currentPartsPage = 0;
+        loadPartsPage();
+    }
+
+    function goToPartsPage(page) {
+        if (page < 0) return;
+        if (currentPartsTotalPages > 0 && page >= currentPartsTotalPages) return;
+        currentPartsPage = page;
+        loadPartsPage();
+    }
+
+    async function loadPartsPage() {
+        const tbody = document.getElementById('allPartsTableBody');
+        tbody.innerHTML = '<tr><td colspan="6" class="placeholder">Загрузка запчастей...</td></tr>';
+
+        const params = new URLSearchParams({
+            page: currentPartsPage,
+            size: currentPartsSize,
+            query: currentPartsSearchQuery,
+            unusedOnly: currentPartsUnusedOnly
+        });
+
+        try {
+            const res = await authFetch(`/api/v1/admin/parts?${params.toString()}`);
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+            const pageData = await res.json();
+
+            let parts = [];
+            if (pageData._embedded) {
+                const keys = Object.keys(pageData._embedded);
+                if (keys.length > 0 && Array.isArray(pageData._embedded[keys[0]])) {
+                    parts = pageData._embedded[keys[0]];
+                }
+            } else if (pageData.content && Array.isArray(pageData.content)) {
+                parts = pageData.content;
+            } else if (Array.isArray(pageData)) {
+                parts = pageData;
+            }
+
+            const hateoasPage = pageData.page || {};
+            const totalElements = (hateoasPage.totalElements !== undefined)
+                ? hateoasPage.totalElements
+                : ((pageData.totalElements !== undefined) ? pageData.totalElements : parts.length);
+
+            if (hateoasPage.totalPages !== undefined) {
+                currentPartsTotalPages = hateoasPage.totalPages;
+            } else if (pageData.totalPages !== undefined) {
+                currentPartsTotalPages = pageData.totalPages;
+            } else {
+                currentPartsTotalPages = Math.ceil(totalElements / currentPartsSize) || 1;
+            }
+
+            if (hateoasPage.number !== undefined) {
+                currentPartsPage = hateoasPage.number;
+            } else if (pageData.number !== undefined) {
+                currentPartsPage = pageData.number;
+            }
+
+            currentPartsPageData = parts;
+            renderAllPartsTable(parts);
+            renderAllPartsPagination(totalElements);
+
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="6" style="color:red; text-align:center; padding:20px;">Не удалось загрузить запчасти: ${err.message}</td></tr>`;
+        }
+    }
+
+    function renderAllPartsTable(parts) {
+        const tbody = document.getElementById('allPartsTableBody');
+
+        if (!parts || parts.length === 0) {
+            tbody.innerHTML = '<tr><td colspan="4" class="placeholder">Запчасти не найдены</td></tr>';
+            return;
+        }
+
+        tbody.innerHTML = parts.map(p => `
+            <tr>
+                <td style="color:#64748b; font-weight:bold;">${p.id}</td>
+                <td><code style="background:#f1f5f9; padding:3px 7px; border-radius:3px; font-weight:600;">${escapeHtml(p.article || 'б/а')}</code></td>
+                <td><strong>${escapeHtml(p.name || '')}</strong></td>
+                <td style="color:#16a34a; font-weight:bold; text-align: right;">${Number(p.price || 0).toLocaleString('ru-RU')} ₽</td>
+            </tr>
+        `).join('');
+    }
+
+    function renderAllPartsPagination(totalElements) {
+        const infoEl = document.getElementById('partsPageInfo');
+        const buttonsContainer = document.getElementById('partsPageButtons');
+        const btnPrev = document.getElementById('btnPrevPartsPage');
+        const btnNext = document.getElementById('btnNextPartsPage');
+
+        const from = totalElements === 0 ? 0 : (currentPartsPage * currentPartsSize + 1);
+        const to = Math.min((currentPartsPage + 1) * currentPartsSize, totalElements);
+        const totalPagesSafe = Math.max(currentPartsTotalPages, 1);
+
+        infoEl.textContent = `Показано ${from}–${to} из ${totalElements} запчастей (Стр. ${currentPartsPage + 1} из ${totalPagesSafe})`;
+
+        btnPrev.disabled = (currentPartsPage <= 0);
+        btnNext.disabled = (currentPartsPage >= totalPagesSafe - 1 || totalElements === 0);
+
+        buttonsContainer.innerHTML = '';
+        if (totalPagesSafe > 1) {
+            let startPage = Math.max(0, currentPartsPage - 2);
+            let endPage = Math.min(totalPagesSafe - 1, currentPartsPage + 2);
+
+            for (let i = startPage; i <= endPage; i++) {
+                const btn = document.createElement('button');
+                btn.className = 'pagination-btn' + (i === currentPartsPage ? ' active' : '');
+                btn.textContent = (i + 1);
+                btn.onclick = () => goToPartsPage(i);
+                buttonsContainer.appendChild(btn);
+            }
+        }
+    }
+
+    function openCreatePartModal() {
+        document.getElementById('partFormTitle').textContent = '➕ Новая запчасть';
+        document.getElementById('partFormId').value = '';
+        document.getElementById('partFormArticle').value = '';
+        document.getElementById('partFormName').value = '';
+        document.getElementById('partFormPrice').value = '';
+        openModal('partFormModal');
+        setTimeout(() => document.getElementById('partFormArticle').focus(), 100);
+    }
+
+    function openEditPartModal(partId) {
+        const part = currentPartsPageData.find(p => p.id === partId);
+        if (!part) return;
+
+        document.getElementById('partFormTitle').textContent = `✏️ Редактирование детали #${part.id}`;
+        document.getElementById('partFormId').value = part.id;
+        document.getElementById('partFormArticle').value = part.article || '';
+        document.getElementById('partFormName').value = part.name || '';
+        document.getElementById('partFormPrice').value = part.price || '';
+
+        openModal('partFormModal');
+    }
+
+    async function submitSavePart() {
+        const id = document.getElementById('partFormId').value;
+        const article = document.getElementById('partFormArticle').value.trim();
+        const name = document.getElementById('partFormName').value.trim();
+        const priceVal = document.getElementById('partFormPrice').value;
+
+        if (!article || !name || priceVal === '') {
+            showToast('Заполните артикул, наименование и цену', 'error');
+            return;
+        }
+
+        const price = parseFloat(priceVal);
+        const payload = { article, name, price };
+        const isEdit = Boolean(id);
+        const url = isEdit ? `/api/v1/admin/parts/${id}` : '/api/v1/admin/parts';
+        const method = isEdit ? 'PUT' : 'POST';
+
+        const btn = document.getElementById('btnSavePart');
+        btn.disabled = true;
+        btn.textContent = 'Сохранение...';
+
+        try {
+            const res = await authFetch(url, {
+                method: method,
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => null);
+                throw new Error(errData?.message || ('Ошибка ' + res.status));
+            }
+
+            closeModal('partFormModal');
+            showToast(isEdit ? 'Запчасть обновлена!' : 'Запчасть успешно создана!', 'success');
+            await loadPartsPage();
+        } catch (err) {
+            showToast(err.message, 'error');
+        } finally {
+            btn.disabled = false;
+            btn.textContent = 'Сохранить';
+        }
+    }
+
+    async function deletePartPrompt(partId, name) {
+        if (!confirm(`Вы действительно хотите БЕЗВОЗВРАТНО удалить деталь «${name}» (ID: ${partId})?\n\nОна будет удалена из базы и отвязана от всех схем узлов.`)) return;
+
+        try {
+            const res = await authFetch (`/api/v1/admin/parts/${partId}`, {
+                method: 'DELETE'
+            });
+
+            if (!res.ok) {
+                const errData = await res.json().catch(() => null);
+                throw new Error(errData?.message || ('Ошибка ' + res.status));
+            }
+
+            showToast('Деталь удалена из базы', 'success');
+            await loadPartsPage();
+
+            // Если в редакторе открыт узел, обновим его
+            if (currentNode) {
+                openNodeEditor(currentNode.id);
+            }
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    // ==========================================
+    // 13. Реестр неиспользуемых узлов (Сироты)
+    // ==========================================
+    function openOrphanNodesModal() {
+        openModal('orphanNodesModal');
+        loadOrphanNodes();
+    }
+
+    async function loadOrphanNodes() {
+        const tbody = document.getElementById('orphanNodesTableBody');
+        tbody.innerHTML = '<tr><td colspan="5" class="placeholder">Поиск неиспользуемых узлов...</td></tr>';
+
+        try {
+            const res = await fetch('/api/v1/admin/nodes/orphaned');
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+            const nodes = await res.json();
+
+            if (!nodes || nodes.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="placeholder" style="color:#16a34a;">🎉 Отлично! Все деталировки привязаны к оборудованию</td></tr>';
+                return;
+            }
+
+            tbody.innerHTML = nodes.map(n => `
+                <tr>
+                    <td style="color:#64748b; font-weight:bold;">${n.id}</td>
+                    <td><strong>${escapeHtml(n.name || '—')}</strong></td>
+                    <td style="text-align:center;">
+                        ${n.image
+                ? `<a href="/images/${escapeHtml(n.image)}" target="_blank" style="text-decoration:none;">🖼️ Да</a>`
+                : '<span style="color:#94a3b8;">Нет</span>'}
+                    </td>
+                    <td style="text-align:right; white-space:nowrap;">
+                        <button class="btn btn-secondary" style="padding:4px 8px; font-size:11px;" onclick="openNodeEditorFromOrphans(${n.id})" title="Просмотреть узел">🔍 Открыть</button>
+                        <button class="btn btn-danger" style="padding:4px 8px; font-size:11px;" onclick="deleteOrphanNodePrompt(${n.id}, '${escapeHtml(n.name)}')" title="Удалить навсегда">🗑️</button>
+                    </td>
+                </tr>
+            `).join('');
+
+        } catch (err) {
+            tbody.innerHTML = `<tr><td colspan="5" style="color:red; text-align:center; padding:20px;">Ошибка: ${err.message}</td></tr>`;
+        }
+    }
+
+    function openNodeEditorFromOrphans(nodeId) {
+        closeModal('orphanNodesModal');
+        openNodeEditor(nodeId);
+    }
+
+    async function deleteOrphanNodePrompt(nodeId, name) {
+        if (!confirm(`БЕЗВОЗВРАТНО удалить узел «${name}» (ID: ${nodeId}) и его чертёж?`)) return;
+
+        try {
+            const res = await authFetch (`/api/v1/admin/nodes/${nodeId}`, { method: 'DELETE' });
+            if (!res.ok) throw new Error('Ошибка ' + res.status);
+
+            showToast('Узел удалён из базы', 'success');
+            await loadOrphanNodes();
+            if (currentNode && currentNode.id === nodeId) {
+                currentNode = null;
+                document.getElementById('editorCol').innerHTML = '<p class="placeholder">Выберите узел для редактирования</p>';
+            }
+        } catch (err) {
+            showToast(err.message, 'error');
+        }
+    }
+
+    // ==========================================
+    // Утилиты UI
+    // ==========================================
+    function openModal(id) { document.getElementById(id).style.display = 'flex'; }
+    function closeModal(id) { document.getElementById(id).style.display = 'none'; }
+
+    window.onclick = function(event) {
+        if (event.target.classList.contains('modal-overlay')) {
+            event.target.style.display = 'none';
+        }
+    };
+
+    function showToast(msg, type = 'info') {
+        const toast = document.getElementById('toast');
+        toast.textContent = msg;
+        toast.className = 'toast ' + type;
+        toast.style.display = 'block';
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => { toast.style.display = 'none'; }, 4000);
+    }
+
+    function escapeHtml(str) {
+        return String(str)
+            .replace(/&/g, '&amp;')
+            .replace(/</g, '&lt;')
+            .replace(/>/g, '&gt;')
+            .replace(/"/g, '&quot;')
+            .replace(/'/g, '&#39;');
+    }
+</script>
+</body>
+</html>
